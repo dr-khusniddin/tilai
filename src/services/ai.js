@@ -71,18 +71,18 @@ function buildPrompt({ topic, variant, nextVariant, answer, scale, feedbackLang 
   lines.push('Assess ONLY against the descriptors of the assigned level. Do not reward complexity beyond the level and do not penalise the learner for not using higher-level language.');
   lines.push('Accent, pauses, self-correction and asking for repetition do not lower scores by themselves. Lower a grammar-related criterion only for a separate observable error. If an action was missed, record it under the action only — do not penalise it again in the criteria.');
   lines.push('Diagnosis or treatment choices are NOT assessed.');
-  lines.push(`\nTASK (${tr(topic.title, 'en') || tr(topic.title, 'ru')}): ${tr(variant.instruction, 'ru')}`);
-  if (variant.facts?.length) lines.push(`Fixed facts of the scenario: ${variant.facts.map((f) => tr(f, 'ru')).join('; ')}`);
-  if (variant.supports?.length) lines.push(`Allowed supports (fully compatible with maximum score): ${variant.supports.map((s) => tr(s, 'ru')).join('; ')}`);
+  lines.push(`\nTASK (${tr(topic.title, 'en') || tr(topic.title, 'ru')}): ${tr(variant.instruction, 'en')}`);
+  if (variant.facts?.length) lines.push(`Fixed facts of the scenario: ${variant.facts.map((f) => tr(f, 'en')).join('; ')}`);
+  if (variant.supports?.length) lines.push(`Allowed supports (fully compatible with maximum score): ${variant.supports.map((s) => tr(s, 'en')).join('; ')}`);
   lines.push(`\nCOMMON ACTIONS — award exactly ${p.full} (full), ${p.partial} (partial) or ${p.none} (missed/distorted fact):`);
   for (const a of topic.actions) {
-    lines.push(`- key="${a.key}": ${tr(a.title, 'ru')}. Full: ${tr(a.full, 'ru')} | Partial: ${tr(a.partial, 'ru')} | None: ${tr(a.none, 'ru')}`);
+    lines.push(`- key="${a.key}": ${tr(a.title, 'en')}. Full: ${tr(a.full, 'en')} | Partial: ${tr(a.partial, 'en')} | None: ${tr(a.none, 'en')}`);
   }
   lines.push(`\nLEVEL CRITERIA for ${variant.level} — score 0–4 (4 full performance with allowed supports, 3 minor inaccuracies without loss of meaning, 2 partial with partial loss of meaning, 1 isolated successful phrases, 0 not shown):`);
-  for (const c of variant.criteria) lines.push(`- key="${c.key}": ${tr(c.title, 'ru')}. Full performance at ${variant.level}: ${tr(c.descriptor, 'ru')}`);
+  for (const c of variant.criteria) lines.push(`- key="${c.key}": ${tr(c.title, 'en')}. Full performance at ${variant.level}: ${tr(c.descriptor, 'en')}`);
   if (nextVariant) {
     lines.push(`\nSHADOW CHECK (does not affect the grade): next level ${nextVariant.level} descriptors:`);
-    for (const c of nextVariant.criteria) lines.push(`- ${tr(c.title, 'ru')}: ${tr(c.descriptor, 'ru')}`);
+    for (const c of nextVariant.criteria) lines.push(`- ${tr(c.title, 'en')}: ${tr(c.descriptor, 'en')}`);
     lines.push('Estimate next_level_readiness 0–100: how fully the same answer already meets these descriptors.');
   } else {
     lines.push('\nThere is no next level; set next_level_readiness to 0.');
@@ -136,7 +136,7 @@ function mockAssess({ topic, variant, answer }) {
     next_level_readiness: Math.min(100, words * 2),
     next_level_note: 'mock',
     feedback_success: 'Siz savollarni aniq berdingiz.',
-    feedback_next_step: 'Endi aniq vaqtni so‘rang: "Was it around eight?"',
+    feedback_next_step: 'Endi aniq vaqtni soʻrang: "Was it around eight?"',
   };
 }
 

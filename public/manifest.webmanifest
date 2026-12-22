@@ -1,11 +1,11 @@
 {
   "name": "Til AI",
   "short_name": "Til AI",
-  "description": "Har kimga o'z yo'li — English at your own pace",
+  "description": "Har kimga oʻz yoʻli — English at your own pace",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F6F8F9",
-  "theme_color": "#1F5C66",
+  "background_color": "#EEEDFA",
+  "theme_color": "#6C5DD3",
   "icons": [
     { "src": "/icons/logo.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

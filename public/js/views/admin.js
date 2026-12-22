@@ -1,4 +1,5 @@
-import { api, h, toast, errMsg, navigate, modal, field, fmtDate } from '../core.js';
+import { api, h, toast, errMsg, navigate, modal, field, fmtDate, pageHead, dataTable } from '../core.js';
+import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 
 const ROLES = ['student', 'teacher', 'methodist', 'researcher', 'admin'];
@@ -9,10 +10,6 @@ function showPasswords(rows) {
 
 export async function users() {
   const [list, groups] = await Promise.all([api('/users'), api('/groups')]);
-  const filter = h('input', { placeholder: '🔍', oninput: () => {
-    const q = filter.value.toLowerCase();
-    tbody.querySelectorAll('tr').forEach((tr) => { tr.hidden = !tr.textContent.toLowerCase().includes(q); });
-  } });
   const create = () => {
     const login = h('input', { autocapitalize: 'none' });
     const name = h('input');
@@ -59,19 +56,30 @@ export async function users() {
         } catch (e) { toast(errMsg(e), 'err'); return false; }
       } }]);
   };
-  const tbody = h('tbody', list.map((u) => h('tr', { class: 'clickable' + (u.active ? '' : ' inactive'), onclick: () => edit(u) },
-    h('td', u.full_name), h('td', h('code', u.login)), h('td', t('role_' + u.role)), h('td', u.is_minor ? t('minor') : ''), h('td.small.muted', fmtDate(u.created_at)))));
+  const roleChip = { admin: 'pink', methodist: 'orange', teacher: 'teal', student: 'solid', researcher: 'green' };
   return h('div',
-    h('div.row.between', h('h1', t('users_title')),
-      h('div.row', h('button', { onclick: async () => {
+    pageHead(t('users_title'),
+      h('button', { onclick: async () => {
         const p = await api('/pseudonyms');
         modal(t('pseudonyms'), h('table.table', h('tbody', p.map((x) => h('tr', h('td', h('code', x.code)), h('td', x.full_name))))));
-      } }, t('pseudonyms')), h('button', { onclick: importCsv }, t('import_csv')), h('button.primary', { onclick: create }, '+ ' + t('new_user')))),
-    h('div.card', filter, h('table.table', h('thead', h('tr', h('th', t('full_name')), h('th', t('login_name')), h('th', t('role')), h('th', ''), h('th', ''))), tbody)));
+      } }, t('pseudonyms')),
+      h('button', { onclick: importCsv }, t('import_csv')),
+      h('button.primary.round', { title: t('new_user'), onclick: create }, icon('plus'))),
+    h('div.card', dataTable({
+      rows: list,
+      onRow: edit,
+      columns: [
+        { title: t('full_name'), render: (u) => h('div', { style: { opacity: u.active ? 1 : 0.5 } }, h('b', u.full_name)), text: (u) => u.full_name },
+        { title: t('login_name'), render: (u) => h('code', u.login), text: (u) => u.login },
+        { title: t('role'), render: (u) => h('span.chip.' + roleChip[u.role], t('role_' + u.role)), text: (u) => t('role_' + u.role) },
+        { title: '', render: (u) => u.is_minor ? h('span.badge', t('minor')) : '' },
+        { title: '', render: (u) => h('span.small.muted', fmtDate(u.created_at)) },
+      ],
+    })));
 }
 
 export async function audit() {
   const rows = await api('/audit');
-  return h('div', h('h1', t('nav_audit')), h('div.card.scroll', h('table.table', h('tbody', rows.map((r) => h('tr',
+  return h('div', pageHead(t('nav_audit')), h('div.card.scroll', h('table.table', h('tbody', rows.map((r) => h('tr',
     h('td.small', new Date(r.at).toLocaleString()), h('td', r.full_name || '—'), h('td', h('code', r.action)), h('td.small.muted', r.entity ? `${r.entity} #${r.entity_id ?? ''}` : ''), h('td.small.muted', r.data ? JSON.stringify(r.data).slice(0, 120) : '')))))));
 }

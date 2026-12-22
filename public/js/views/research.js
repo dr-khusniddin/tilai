@@ -1,11 +1,11 @@
-import { api, h } from '../core.js';
+import { api, h, pageHead } from '../core.js';
 import { t } from '../i18n.js';
 
 export async function page() {
   const s = await api('/research/summary');
   const link = (href, label) => h('a.button', { href: '/api/research/' + href, download: true }, '⬇ ' + label);
   return h('div',
-    h('h1', t('research_title')),
+    pageHead(t('research_title')),
     h('p.notice', t('research_note')),
     h('div.card', h('div.row.wrap',
       link('scores.csv', t('export_scores')), link('ai_agreement.csv', t('export_ai')),

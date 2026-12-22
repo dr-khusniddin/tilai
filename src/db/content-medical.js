@@ -2,7 +2,7 @@
 // Стартовый контент: курс «Medical English», тема «Первичный опрос» (разделы 4–6 ТЗ).
 // Методист может редактировать всё через интерфейс.
 
-const L = (uz, ru, en) => ({ uz, ru, en: en || ru });
+const L = (uz, ru, en) => ({ uz, ru, en });
 
 const course = {
   slug: 'medical-english',
@@ -13,48 +13,48 @@ const course = {
 const actions = [
   {
     key: 'intro',
-    title: L("O'zini tanishtirish va ismni aniqlash", 'Представиться и уточнить имя'),
-    full: L("O'zini va rolini aytdi, bemor ismini aniqladi.", 'Назвал себя и свою роль, уточнил имя пациента.'),
-    partial: L('Ikkisidan faqat birini bajardi.', 'Выполнил только одно из двух.'),
-    none: L("Hech birini bajarmadi yoki ismni noto'g'ri aytdi.", 'Не выполнил ни одного или назвал неверное имя.'),
+    title: L("Oʻzini tanishtirish va ismni aniqlash", 'Представиться и уточнить имя', 'Introduce yourself and confirm the name'),
+    full: L("Oʻzini va rolini aytdi, bemor ismini aniqladi.", 'Назвал себя и свою роль, уточнил имя пациента.', 'Gave own name and role and confirmed the patient\'s name.'),
+    partial: L('Ikkisidan faqat birini bajardi.', 'Выполнил только одно из двух.', 'Did only one of the two.'),
+    none: L("Hech birini bajarmadi yoki ismni notoʻgʻri aytdi.", 'Не выполнил ни одного или назвал неверное имя.', 'Did neither, or used the wrong name.'),
     keywords: ['my name', "i'm", 'i am', 'your name', 'doctor'],
   },
   {
     key: 'complaint',
-    title: L('Asosiy shikoyatni aniqlash', 'Выяснить основную жалобу'),
-    full: L("Shikoyat va og'riq joyini aniqladi.", 'Выяснил жалобу и место боли.'),
-    partial: L("Shikoyatni og'riq joyisiz aniqladi.", 'Выяснил жалобу без места боли.'),
-    none: L("Shikoyatni aniqlamadi yoki buzib ko'rsatdi.", 'Не выяснил жалобу или исказил её.'),
+    title: L('Asosiy shikoyatni aniqlash', 'Выяснить основную жалобу', 'Find out the main complaint'),
+    full: L("Shikoyat va ogʻriq joyini aniqladi.", 'Выяснил жалобу и место боли.', 'Found out the complaint and where it hurts.'),
+    partial: L("Shikoyatni ogʻriq joyisiz aniqladi.", 'Выяснил жалобу без места боли.', 'Found out the complaint but not where it hurts.'),
+    none: L("Shikoyatni aniqlamadi yoki buzib koʻrsatdi.", 'Не выяснил жалобу или исказил её.', 'Did not find out the complaint, or distorted it.'),
     keywords: ['hurt', 'pain', 'problem', 'wrong', 'bother'],
   },
   {
     key: 'onset',
-    title: L('Boshlanish vaqtini aniqlash', 'Уточнить время начала'),
-    full: L("Kun va kun qismi yoki aniq vaqt (bemor kartasi bo'yicha).", 'Точный день и время суток или час (по карточке пациента).'),
-    partial: L("Kun aytildi, lekin kun qismi aytilmadi.", 'Назван день без времени суток.'),
-    none: L("So'ramadi yoki kunni noto'g'ri ko'rsatdi.", 'Не спросил или указал неверный день.'),
+    title: L('Boshlanish vaqtini aniqlash', 'Уточнить время начала', 'Establish when it started'),
+    full: L("Kun va kun qismi yoki aniq vaqt (bemor kartasi boʻyicha).", 'Точный день и время суток или час (по карточке пациента).', 'Exact day and part of day or hour (as on the patient card).'),
+    partial: L("Kun aytildi, lekin kun qismi aytilmadi.", 'Назван день без времени суток.', 'Day given without the part of the day.'),
+    none: L("Soʻramadi yoki kunni notoʻgʻri koʻrsatdi.", 'Не спросил или указал неверный день.', 'Did not ask, or got the day wrong.'),
     keywords: ['when', 'start', 'began', 'yesterday', 'time'],
   },
   {
     key: 'intensity',
-    title: L('Intensivlikni aniqlash', 'Определить интенсивность'),
-    full: L("Shkala bo'yicha son oldi (masalan, 10 dan 6).", 'Получил число по шкале (например, 6 из 10).'),
-    partial: L("Faqat sifat bahosi, sonsiz.", 'Только качественная оценка без числа.'),
-    none: L("So'ramadi yoki javobni buzdi.", 'Не спросил или исказил ответ.'),
+    title: L('Intensivlikni aniqlash', 'Определить интенсивность', 'Establish the intensity'),
+    full: L("Shkala boʻyicha son oldi (masalan, 10 dan 6).", 'Получил число по шкале (например, 6 из 10).', 'Got a number on a scale (e.g. 6 out of 10).'),
+    partial: L("Faqat sifat bahosi, sonsiz.", 'Только качественная оценка без числа.', 'Only a description, no number.'),
+    none: L("Soʻramadi yoki javobni buzdi.", 'Не спросил или исказил ответ.', 'Did not ask, or distorted the answer.'),
     keywords: ['scale', 'out of ten', 'out of 10', 'how bad', 'how strong', 'ten'],
   },
   {
     key: 'summary',
-    title: L("Qisqa qayta aytish bilan tushunishni tekshirish", 'Проверить понимание кратким пересказом'),
-    full: L("Asosiy faktlarni qayta aytdi va bemorga tuzatish imkonini berdi.", 'Пересказал ключевые факты и дал пациенту возможность поправить.'),
-    partial: L("Qayta aytish to'liq emas yoki to'g'riligi so'ralmadi.", 'Пересказ неполный или без вопроса о верности.'),
-    none: L("Qayta aytish yo'q yoki buzilgan fakt tuzatilmadi.", 'Нет пересказа или искажённый факт не исправлен.'),
+    title: L("Qisqa qayta aytish bilan tushunishni tekshirish", 'Проверить понимание кратким пересказом', 'Check understanding with a short summary'),
+    full: L("Asosiy faktlarni qayta aytdi va bemorga tuzatish imkonini berdi.", 'Пересказал ключевые факты и дал пациенту возможность поправить.', 'Summarised the key facts and let the patient correct them.'),
+    partial: L("Qayta aytish toʻliq emas yoki toʻgʻriligi soʻralmadi.", 'Пересказ неполный или без вопроса о верности.', 'Summary incomplete, or did not check it was correct.'),
+    none: L("Qayta aytish yoʻq yoki buzilgan fakt tuzatilmadi.", 'Нет пересказа или искажённый факт не исправлен.', 'No summary, or a distorted fact left uncorrected.'),
     keywords: ['you said', 'so ', 'let me check', 'right?', 'correct?', 'understood'],
   },
 ];
 
 const CRIT = {
-  interaction: L("O'zaro muloqot", 'Взаимодействие', 'Interaction'),
+  interaction: L("Oʻzaro muloqot", 'Взаимодействие', 'Interaction'),
   vocabulary: L("Leksika", 'Лексика', 'Vocabulary'),
   clarity: L('Tushunarlilik', 'Понятность', 'Clarity'),
   accuracy: L("Nutq aniqligi", 'Точность речи', 'Accuracy'),
@@ -62,34 +62,34 @@ const CRIT = {
 
 const descriptors = {
   A1: [
-    L("Ma'no bo'yicha javob beradi, kerak bo'lsa takrorlashni so'raydi.", 'Отвечает по смыслу, при необходимости просит повторить.'),
-    L("Og'riq joyi, son va vaqtni oddiy so'zlar bilan aytadi.", 'Называет место боли, число и время простыми словами.'),
-    L("Namuna bo'yicha qisqa tushunarli savol beradi.", 'Задаёт короткий понятный вопрос по образцу.'),
-    L("Artikl tushib qolsa ham oddiy ibora ma'noni saqlaydi.", 'Простая фраза сохраняет смысл, даже если пропущен артикль.'),
+    L("Maʼno boʻyicha javob beradi, kerak boʻlsa takrorlashni soʻraydi.", 'Отвечает по смыслу, при необходимости просит повторить.', 'Responds to the meaning; asks for repetition when needed.'),
+    L("Ogʻriq joyi, son va vaqtni oddiy soʻzlar bilan aytadi.", 'Называет место боли, число и время простыми словами.', 'Names the place of pain, a number and the time in simple words.'),
+    L("Namuna boʻyicha qisqa tushunarli savol beradi.", 'Задаёт короткий понятный вопрос по образцу.', 'Asks a short, clear question following a model.'),
+    L("Artikl tushib qolsa ham oddiy ibora maʼnoni saqlaydi.", 'Простая фраза сохраняет смысл, даже если пропущен артикль.', 'A simple phrase keeps its meaning even if an article is missing.'),
   ],
   A2: [
-    L("Javobga bog'liq qo'shimcha savol beradi.", 'Задаёт связанный с ответом дополнительный вопрос.'),
-    L("Kun qismlarini va og'riqni tasvirlovchi so'zlarni farqlaydi.", 'Различает части суток и слова для описания боли.'),
-    L("Savolni qisqa tushunarli qismlarga bo'ladi.", 'Делит вопрос на короткие понятные части.'),
-    L("Savollarda «hozir» va «kecha»ni farqlaydi.", 'Различает «сейчас» и «вчера» в вопросах.'),
+    L("Javobga bogʻliq qoʻshimcha savol beradi.", 'Задаёт связанный с ответом дополнительный вопрос.', 'Asks a follow-up question linked to the answer.'),
+    L("Kun qismlarini va ogʻriqni tasvirlovchi soʻzlarni farqlaydi.", 'Различает части суток и слова для описания боли.', 'Distinguishes parts of the day and words describing pain.'),
+    L("Savolni qisqa tushunarli qismlarga boʻladi.", 'Делит вопрос на короткие понятные части.', 'Breaks a question into short, clear parts.'),
+    L("Savollarda «hozir» va «kecha»ni farqlaydi.", 'Различает «сейчас» и «вчера» в вопросах.', 'Distinguishes "now" and "yesterday" in questions.'),
   ],
   B1: [
-    L("Tafsilotni mustaqil aniqlaydi va bemorga xulosani tuzatish imkonini beradi.", 'Самостоятельно уточняет деталь и даёт пациенту возможность исправить итог.'),
-    L("Shikoyatni o'z so'zlari bilan tasvirlaydi.", 'Описывает жалобу своими словами.'),
-    L("Savollarni bog'laydi va qisqa xulosa qiladi.", 'Связывает вопросы и кратко подводит итог.'),
-    L("Voqealar tartibi va davomiyligini chalkashtirmay yetkazadi.", 'Передаёт порядок событий и длительность без путаницы.'),
+    L("Tafsilotni mustaqil aniqlaydi va bemorga xulosani tuzatish imkonini beradi.", 'Самостоятельно уточняет деталь и даёт пациенту возможность исправить итог.', 'Clarifies a detail independently and lets the patient correct the summary.'),
+    L("Shikoyatni oʻz soʻzlari bilan tasvirlaydi.", 'Описывает жалобу своими словами.', 'Describes the complaint in own words.'),
+    L("Savollarni bogʻlaydi va qisqa xulosa qiladi.", 'Связывает вопросы и кратко подводит итог.', 'Links questions together and briefly sums up.'),
+    L("Voqealar tartibi va davomiyligini chalkashtirmay yetkazadi.", 'Передаёт порядок событий и длительность без путаницы.', 'Conveys the order of events and duration without confusion.'),
   ],
   B2: [
-    L("Ikki xil talqinni sezadi va kerakligini tekshiradi.", 'Замечает две возможные трактовки и проверяет нужную.'),
-    L("Tushunarsiz atamani maishiy ibora bilan almashtiradi.", 'Заменяет непонятный термин бытовым выражением.'),
-    L("Tushunmovchilikda savol shaklini o'zgartiradi.", 'Меняет форму вопроса при непонимании.'),
-    L("Boshidagi va suhbat paytidagi intensivlikni farqlaydi.", 'Различает интенсивность в начале и в момент беседы.'),
+    L("Ikki xil talqinni sezadi va kerakligini tekshiradi.", 'Замечает две возможные трактовки и проверяет нужную.', 'Notices two possible readings and checks the right one.'),
+    L("Tushunarsiz atamani maishiy ibora bilan almashtiradi.", 'Заменяет непонятный термин бытовым выражением.', 'Replaces an unclear term with an everyday expression.'),
+    L("Tushunmovchilikda savol shaklini oʻzgartiradi.", 'Меняет форму вопроса при непонимании.', 'Rephrases a question when it is not understood.'),
+    L("Boshidagi va suhbat paytidagi intensivlikni farqlaydi.", 'Различает интенсивность в начале и в момент беседы.', 'Distinguishes intensity at onset and at the time of the conversation.'),
   ],
   C1: [
-    L("Xavotirni tan oladi, savolga qaytadi va xulosani kelishadi.", 'Признаёт тревогу, возвращается к вопросу и согласует итог.'),
-    L("Shikoyat nozikliklarini tushunarli so'zlar bilan aniq yetkazadi.", 'Точно передаёт оттенки жалобы понятными словами.'),
-    L("Tafsilotlarni bosimsiz, odob bilan aniqlaydi.", 'Тактично уточняет детали без давления.'),
-    L("Tasdiqlangan faktni taxmindan ajratadi.", 'Отделяет подтверждённый факт от предположения.'),
+    L("Xavotirni tan oladi, savolga qaytadi va xulosani kelishadi.", 'Признаёт тревогу, возвращается к вопросу и согласует итог.', 'Acknowledges worry, returns to the question and agrees the summary.'),
+    L("Shikoyat nozikliklarini tushunarli soʻzlar bilan aniq yetkazadi.", 'Точно передаёт оттенки жалобы понятными словами.', 'Conveys the nuances of the complaint precisely in plain words.'),
+    L("Tafsilotlarni bosimsiz, odob bilan aniqlaydi.", 'Тактично уточняет детали без давления.', 'Tactfully clarifies details without pressure.'),
+    L("Tasdiqlangan faktni taxmindan ajratadi.", 'Отделяет подтверждённый факт от предположения.', 'Separates confirmed facts from assumptions.'),
   ],
 };
 
@@ -97,21 +97,21 @@ const criteriaFor = (level) =>
   Object.keys(CRIT).map((key, i) => ({ key, title: CRIT[key], descriptor: descriptors[level][i] }));
 
 const instructions = {
-  A1: L("Karta bo'yicha so'rov o'tkazing: ibora boshlanishlari, rasm va og'riq shkalasidan foydalaning. Takrorlashni so'rash mumkin.",
-        'Проведите опрос по карточке с началами фраз, рисунком и шкалой боли. Разрешён повтор реплики.'),
-  A2: L("Kalit so'zlar ro'yxatidan foydalaning. Vaqt haqida oddiy qo'shimcha savol bering.",
-        'Используйте список ключевых слов. Задайте простой дополнительный вопрос о времени.'),
-  B1: L("Tayyor iboralarsiz savollarni javoblar bilan bog'lang va bitta tafsilotni mustaqil aniqlang.",
-        'Без готовых фраз свяжите вопросы с ответами и самостоятельно уточните одну деталь.'),
-  B2: L("Tayanchlarsiz noaniq gapni aniqlang va javobni tushunarli so'zlar bilan qayta ifodalang.",
-        'Без опор уточните неоднозначное высказывание и перефразируйте ответ понятными словами.'),
+  A1: L("Karta boʻyicha soʻrov oʻtkazing: ibora boshlanishlari, rasm va ogʻriq shkalasidan foydalaning. Takrorlashni soʻrash mumkin.",
+        'Проведите опрос по карточке с началами фраз, рисунком и шкалой боли. Разрешён повтор реплики.', 'Interview the patient using the card with sentence starters, a picture and a pain scale. You may ask for repetition.'),
+  A2: L("Kalit soʻzlar roʻyxatidan foydalaning. Vaqt haqida oddiy qoʻshimcha savol bering.",
+        'Используйте список ключевых слов. Задайте простой дополнительный вопрос о времени.', 'Use the keyword list. Ask a simple follow-up question about the time.'),
+  B1: L("Tayyor iboralarsiz savollarni javoblar bilan bogʻlang va bitta tafsilotni mustaqil aniqlang.",
+        'Без готовых фраз свяжите вопросы с ответами и самостоятельно уточните одну деталь.', 'Without ready-made phrases, link your questions to the answers and clarify one detail on your own.'),
+  B2: L("Tayanchlarsiz noaniq gapni aniqlang va javobni tushunarli soʻzlar bilan qayta ifodalang.",
+        'Без опор уточните неоднозначное высказывание и перефразируйте ответ понятными словами.', 'Without supports, clarify an ambiguous statement and rephrase the answer in plain words.'),
   C1: L("Tayanchlarsiz bemor xavotiriga javob bering, suhbatni maqsadga odob bilan qaytaring va xulosani kelishing.",
-        'Без опор отреагируйте на тревогу пациента, тактично верните разговор к цели и согласуйте итог.'),
+        'Без опор отреагируйте на тревогу пациента, тактично верните разговор к цели и согласуйте итог.', 'Without supports, respond to the patient\'s worry, tactfully bring the conversation back to its goal and agree a summary.'),
 };
 
 const supports = {
-  A1: [L('Ibora boshlanishlari', 'Начала фраз'), L("Rasm va og'riq shkalasi", 'Рисунок и шкала боли'), L('Takrorlashni so‘rash', 'Повтор реплики')],
-  A2: [L("Kalit so'zlar ro'yxati", 'Список ключевых слов')],
+  A1: [L('Ibora boshlanishlari', 'Начала фраз', 'Sentence starters'), L("Rasm va ogʻriq shkalasi", 'Рисунок и шкала боли', 'Picture and pain scale'), L('Takrorlashni soʻrash', 'Повтор реплики', 'Asking for repetition')],
+  A2: [L("Kalit soʻzlar roʻyxati", 'Список ключевых слов', 'Keyword list')],
   B1: [], B2: [], C1: [],
 };
 
@@ -126,7 +126,7 @@ const examples = {
 function partnerCard(set, level) {
   if (set === 1) {
     const base = L(
-      "Alex Morgan, 24 yosh. Kecha kechqurundan beri boshi og'riydi. Og'riq peshona sohasida, 10 dan 6. Vaqt so'ralsa: \"After dinner, around eight.\" Noto'g'ri qayta aytilsa, bir marta tuzating.",
+      "Alex Morgan, 24 yosh. Kecha kechqurundan beri boshi ogʻriydi. Ogʻriq peshona sohasida, 10 dan 6. Vaqt soʻralsa: \"After dinner, around eight.\" Notoʻgʻri qayta aytilsa, bir marta tuzating.",
       'Alex Morgan, 24 года. Болит голова со вчерашнего вечера. Боль в области лба, 6 из 10. Если уточняют время: "After dinner, around eight." При неверном пересказе один раз поправьте собеседника.',
       'Alex Morgan, 24. Headache since yesterday evening. Pain in the forehead, 6 out of 10. If asked about the time: "After dinner, around eight." If retold incorrectly, correct once.'
     );
@@ -136,7 +136,7 @@ function partnerCard(set, level) {
     return base;
   }
   const base = L(
-    "Sam Lee, 31 yosh. Bugun ertalabdan beri qorni og'riydi. Og'riq qorinning pastki qismida, 10 dan 5. Vaqt so'ralsa: \"Before breakfast, around seven.\" Noto'g'ri qayta aytilsa, bir marta tuzating.",
+    "Sam Lee, 31 yosh. Bugun ertalabdan beri qorni ogʻriydi. Ogʻriq qorinning pastki qismida, 10 dan 5. Vaqt soʻralsa: \"Before breakfast, around seven.\" Notoʻgʻri qayta aytilsa, bir marta tuzating.",
     'Sam Lee, 31 год. Болит живот с сегодняшнего утра. Боль внизу живота, 5 из 10. Если уточняют время: "Before breakfast, around seven." При неверном пересказе один раз поправьте собеседника.',
     'Sam Lee, 31. Stomach ache since this morning. Pain in the lower abdomen, 5 out of 10. If asked about the time: "Before breakfast, around seven." If retold incorrectly, correct once.'
   );
@@ -146,12 +146,12 @@ function partnerCard(set, level) {
 
 function facts(set) {
   return set === 1
-    ? [L('Ism: Alex Morgan', 'Имя: Alex Morgan'), L("Shikoyat: bosh og'rig'i, peshona", 'Жалоба: головная боль, лоб'), L('Boshlanishi: kecha, soat 8 atrofida', 'Начало: вчера, около 8 вечера'), L('Intensivlik: 6/10', 'Интенсивность: 6/10')]
-    : [L('Ism: Sam Lee', 'Имя: Sam Lee'), L("Shikoyat: qorin og'rig'i, pastki qism", 'Жалоба: боль внизу живота'), L('Boshlanishi: bugun, soat 7 atrofida', 'Начало: сегодня, около 7 утра'), L('Intensivlik: 5/10', 'Интенсивность: 5/10')];
+    ? [L('Ism: Alex Morgan', 'Имя: Alex Morgan', 'Name: Alex Morgan'), L("Shikoyat: bosh ogʻrigʻi, peshona", 'Жалоба: головная боль, лоб', 'Complaint: headache, forehead'), L('Boshlanishi: kecha, soat 8 atrofida', 'Начало: вчера, около 8 вечера', 'Onset: yesterday, around 8 pm'), L('Intensivlik: 6/10', 'Интенсивность: 6/10', 'Intensity: 6/10')]
+    : [L('Ism: Sam Lee', 'Имя: Sam Lee', 'Name: Sam Lee'), L("Shikoyat: qorin ogʻrigʻi, pastki qism", 'Жалоба: боль внизу живота', 'Complaint: lower abdominal pain'), L('Boshlanishi: bugun, soat 7 atrofida', 'Начало: сегодня, около 7 утра', 'Onset: today, around 7 am'), L('Intensivlik: 5/10', 'Интенсивность: 5/10', 'Intensity: 5/10')];
 }
 
 const topic = {
-  title: L("Birlamchi so'rov", 'Первичный опрос', 'Initial patient interview'),
+  title: L("Birlamchi soʻrov", 'Первичный опрос', 'Initial patient interview'),
   skill: 'dialogue',
   task_type: 'open',
   actions,

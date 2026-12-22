@@ -1,5 +1,9 @@
 import { api, h, toast, errMsg, modal, field } from './core.js';
-import { t, setLang, getLang } from './i18n.js';
+import { t, setLang, getLang, LANGS } from './i18n.js';
+import { icon } from './icons.js';
+import { applyTheme, toggleTheme, getTheme } from './theme.js';
+import * as pub from './views/public.js';
+import * as dash from './views/dashboard.js';
 import * as student from './views/student.js';
 import * as teacher from './views/teacher.js';
 import * as review from './views/review.js';
@@ -7,18 +11,20 @@ import * as methodist from './views/methodist.js';
 import * as admin from './views/admin.js';
 import * as research from './views/research.js';
 
-const state = { me: null };
+const state = { me: null, setupNeeded: false };
 const main = () => document.getElementById('main');
 
 const NAV = {
-  student: [['#/tasks', 'nav_tasks'], ['#/progress', 'nav_progress'], ['#/partner', 'nav_partner']],
-  teacher: [['#/groups', 'nav_groups'], ['#/review', 'nav_review']],
-  methodist: [['#/groups', 'nav_groups'], ['#/review', 'nav_review'], ['#/topics', 'nav_topics'], ['#/settings', 'nav_settings']],
-  admin: [['#/users', 'nav_users'], ['#/groups', 'nav_groups'], ['#/topics', 'nav_topics'], ['#/settings', 'nav_settings'], ['#/review', 'nav_review'], ['#/research', 'nav_research'], ['#/audit', 'nav_audit']],
-  researcher: [['#/research', 'nav_research']],
+  student: [['#/home', 'nav_dashboard', 'home'], ['#/tasks', 'nav_tasks', 'tasks'], ['#/progress', 'nav_progress', 'progress'], ['#/partner', 'nav_partner', 'partner']],
+  teacher: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review']],
+  methodist: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/topics', 'nav_topics', 'topics'], ['#/settings', 'nav_settings', 'settings']],
+  admin: [['#/home', 'nav_dashboard', 'home'], ['#/users', 'nav_users', 'users'], ['#/groups', 'nav_groups', 'groups'], ['#/topics', 'nav_topics', 'topics'],
+    ['#/review', 'nav_review', 'review'], ['#/settings', 'nav_settings', 'settings'], ['#/research', 'nav_research', 'research'], ['#/audit', 'nav_audit', 'audit']],
+  researcher: [['#/research', 'nav_research', 'research']],
 };
 
 const ROUTES = [
+  [/^#\/home$/, () => dash.home],
   [/^#\/tasks$/, () => student.tasks],
   [/^#\/task\/(\d+)$/, () => student.task],
   [/^#\/attempt\/(\d+)$/, () => student.attempt],
@@ -36,64 +42,70 @@ const ROUTES = [
   [/^#\/research$/, () => research.page],
 ];
 
-function logo() {
-  return h('a.logo', { href: '#/' },
-    h('img', { src: '/icons/logo.svg', alt: '', width: 32, height: 32 }),
-    h('span.logo-text', 'Til', h('b', ' AI')));
+export function langSelect(onChange) {
+  return h('select.lang', { 'aria-label': t('language'), onchange: async (e) => {
+    setLang(e.target.value);
+    if (state.me) await api('/auth/lang', { method: 'POST', body: { lang: e.target.value } }).catch(() => {});
+    onChange?.();
+    render();
+  } }, LANGS.map((l) => h('option', { value: l, selected: getLang() === l }, { uz: 'Oʻzbekcha', ru: 'Русский', en: 'English' }[l])));
 }
 
-function header() {
+export function themeButton(cls = '') {
+  const b = h('button.theme-btn' + cls, { type: 'button', title: getTheme() === 'dark' ? t('theme_light') : t('theme_dark'), 'aria-label': t('theme_dark') },
+    icon(getTheme() === 'dark' ? 'sun' : 'moon'));
+  b.onclick = () => { toggleTheme(); b.replaceChildren(icon(getTheme() === 'dark' ? 'sun' : 'moon')); };
+  return b;
+}
+
+function initials(name) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+}
+
+function sidebar() {
   const me = state.me;
-  const nav = (NAV[me.role] || []).map(([href, key]) => h('a', { href, class: location.hash.startsWith(href) ? 'active' : '' }, t(key)));
-  const langSel = h('select.lang', { 'aria-label': 'Language', onchange: async (e) => {
-    setLang(e.target.value);
-    await api('/auth/lang', { method: 'POST', body: { lang: e.target.value } }).catch(() => {});
-    render();
-  } }, ['uz', 'ru'].map((l) => h('option', { value: l, selected: getLang() === l }, l.toUpperCase())));
-  return h('header.top',
-    h('div.top-inner', logo(), h('nav.main-nav', nav),
-      h('div.user', langSel,
-        h('button.link', { onclick: userMenu, title: t('role_' + me.role) }, me.full_name))));
+  const nav = (NAV[me.role] || []).map(([href, key, ic]) => h('a', {
+    href, class: location.hash === href || location.hash.startsWith(href + '/') || (href === '#/groups' && location.hash.startsWith('#/group/')) || (href === '#/topics' && location.hash.startsWith('#/topic/')) || (href === '#/tasks' && location.hash.startsWith('#/task')) ? 'active' : '',
+    onclick: () => document.body.classList.remove('menu-open'),
+  }, icon(ic), h('span', t(key))));
+  return h('aside.sidebar',
+    h('a.brand', { href: '#/home' }, h('img', { src: '/icons/logo.svg', alt: '', width: 36, height: 36 }),
+      h('div', h('span.brand-name', 'Til', h('b', ' AI')), h('span.brand-ver', t('app_tagline')))),
+    h('nav.side-nav', nav),
+    h('div.side-tools', langSelect(), themeButton()),
+    h('div.me-card',
+      h('div.avatar', initials(me.full_name)),
+      h('div.who', { role: 'button', tabIndex: 0, style: { cursor: 'pointer' }, onclick: userMenu, onkeydown: (e) => { if (e.key === 'Enter') userMenu(); } },
+        h('b', me.full_name), h('small', t('role_' + me.role))),
+      h('button', { title: t('logout'), 'aria-label': t('logout'), onclick: logout }, icon('logout'))));
+}
+
+async function logout() {
+  await api('/auth/logout', { method: 'POST' }).catch(() => {});
+  state.me = null;
+  location.hash = '#/';
+  render();
 }
 
 function userMenu() {
   const cur = h('input', { type: 'password', autocomplete: 'current-password' });
   const nxt = h('input', { type: 'password', autocomplete: 'new-password', minLength: 8 });
   modal(state.me.full_name, h('div',
-    h('p.muted', t('role_' + state.me.role)),
-    h('h4', t('change_password')), field(t('password'), cur), field(t('password') + ' (new)', nxt),
-  ), [
-    { label: t('logout'), onclick: async () => { await api('/auth/logout', { method: 'POST' }); state.me = null; location.hash = ''; render(); } },
+    h('p.muted', t('role_' + state.me.role) + ' · ' + state.me.login),
+    h('h4', t('change_password')), field(t('password'), cur), field(t('password') + ' · ' + t('password_min8'), nxt)), [
+    { label: t('logout'), onclick: logout },
     { label: t('save'), primary: true, onclick: async () => {
       try { await api('/auth/password', { method: 'POST', body: { current: cur.value, next: nxt.value } }); toast(t('saved')); } catch (e) { toast(errMsg(e), 'err'); return false; }
     } },
   ]);
 }
 
-function loginView() {
-  const login = h('input', { name: 'login', autocomplete: 'username', required: true, autocapitalize: 'none' });
-  const pw = h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true });
-  const msg = h('p.error');
-  const form = h('form.login-card', { onsubmit: async (e) => {
-    e.preventDefault();
-    msg.textContent = '';
-    try {
-      await api('/auth/login', { method: 'POST', body: { login: login.value, password: pw.value } });
-      await boot();
-    } catch (err) { msg.textContent = err.status === 401 ? t('bad_credentials') : errMsg(err); }
-  } },
-  h('div.login-logo', h('img', { src: '/icons/logo.svg', alt: '', width: 64, height: 64 }), h('h1', 'Til', h('b', ' AI')), h('p.muted', t('app_tagline'))),
-  field(t('login_name'), login), field(t('password'), pw), msg,
-  h('button.primary.wide', { type: 'submit' }, t('login')),
-  h('div.lang-switch', ['uz', 'ru'].map((l) => h('button.link', { type: 'button', onclick: () => { setLang(l); render(); } }, l.toUpperCase()))));
-  return h('div.login-wrap', form);
-}
-
 async function route() {
   const m = main();
   const hash = location.hash || '';
-  if (!hash || hash === '#/' || hash === '#') {
-    location.hash = NAV[state.me.role][0][0];
+  const home = NAV[state.me.role][0][0];
+  if (!hash || hash === '#/' || hash === '#' || hash.startsWith('#/login') || hash.startsWith('#/register') || hash === '#/setup') {
+    location.replace(home);
     return;
   }
   for (const [re, get] of ROUTES) {
@@ -101,8 +113,7 @@ async function route() {
     if (match) {
       m.replaceChildren(h('div.loading', t('loading')));
       try {
-        const view = await get()(match.slice(1), state);
-        m.replaceChildren(view);
+        m.replaceChildren(await get()(match.slice(1), state));
       } catch (e) {
         if (e.status === 401) { state.me = null; return render(); }
         m.replaceChildren(h('div.card', h('p.error', errMsg(e))));
@@ -111,25 +122,48 @@ async function route() {
       return;
     }
   }
-  m.replaceChildren(h('div.card', '404'));
+  m.replaceChildren(h('div.card.empty', '404'));
 }
 
-function render() {
+function renderShell() {
   const app = document.getElementById('app');
-  if (!state.me) { app.replaceChildren(loginView()); return; }
-  app.replaceChildren(header(), h('main#main.container'));
+  app.replaceChildren(h('div.shell',
+    sidebar(),
+    h('div.backdrop', { onclick: () => document.body.classList.remove('menu-open') }),
+    h('div.content',
+      h('header.topbar',
+        h('button.icon', { 'aria-label': t('menu'), onclick: () => document.body.classList.toggle('menu-open') }, icon('menu')),
+        h('span.brand-name', 'Til', h('b', ' AI')), h('span', { style: { flex: 1 } }), themeButton()),
+      h('main#main'))));
   route();
 }
 
-async function boot() {
+function render() {
+  document.title = 'Til AI';
+  if (!state.me) {
+    document.getElementById('app').replaceChildren(pub.render(state, { onAuth: boot, langSelect, themeButton, setup: state.setupNeeded }));
+    return;
+  }
+  renderShell();
+}
+
+export async function boot() {
   try {
     state.me = await api('/auth/me');
     setLang(state.me.lang);
-  } catch (_) { state.me = null; }
+  } catch (_) {
+    state.me = null;
+    try { state.setupNeeded = (await api('/public/status')).setup_needed; } catch (_) { /* */ }
+  }
   render();
 }
 
-window.addEventListener('hashchange', () => { if (state.me) { document.querySelector('header.top')?.replaceWith(header()); route(); } });
+window.addEventListener('hashchange', () => {
+  if (!state.me) return render();
+  document.querySelector('.sidebar')?.replaceWith(sidebar());
+  route();
+});
+applyTheme();
 setLang(getLang());
 boot();
 

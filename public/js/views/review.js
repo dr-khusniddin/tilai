@@ -1,18 +1,22 @@
-import { api, h, toast, errMsg, navigate, fmtDate, statusBadge } from '../core.js';
+import { api, h, toast, errMsg, navigate, fmtDate, statusBadge, pageHead, dataTable } from '../core.js';
 import { t, L } from '../i18n.js';
 
 export async function queue() {
   const list = await api('/reviews/queue');
   return h('div',
-    h('h1', t('nav_review')),
-    list.length ? h('div.card', h('table.table',
-      h('thead', h('tr', h('th', t('code')), h('th', t('topic')), h('th', t('level')), h('th', ''), h('th', ''))),
-      h('tbody', list.map((r) => h('tr', { class: 'clickable', onclick: () => navigate('#/review/' + r.id) },
-        h('td', h('b', r.code || '—'), h('div.small.muted', r.group_name)),
-        h('td', L(r.title), r.pub_kind === 'minimum' ? h('span.chip.small', t('kind_minimum')) : null),
-        h('td', h('span.level', r.level)),
-        h('td', r.queue_kind ? h('span.chip', t('queue_' + r.queue_kind)) : statusBadge(r.status)),
-        h('td.small.muted', fmtDate(r.submitted_at))))))) : h('div.card.empty', t('queue_empty')));
+    pageHead(t('nav_review')),
+    h('div.card', dataTable({
+      rows: list,
+      empty: t('queue_empty'),
+      onRow: (r) => navigate('#/review/' + r.id),
+      columns: [
+        { title: t('code'), render: (r) => h('div', h('code', r.code || '—'), h('div.small.muted', r.group_name)), text: (r) => (r.code || '') + ' ' + r.group_name },
+        { title: t('topic'), render: (r) => h('span', L(r.title), r.pub_kind === 'minimum' ? h('span.chip', { style: { marginLeft: '.4rem' } }, t('kind_minimum')) : null), text: (r) => L(r.title) },
+        { title: t('level'), render: (r) => h('span.level.' + r.level, r.level), text: (r) => r.level },
+        { title: '', render: (r) => r.queue_kind ? h('span.chip.orange', t('queue_' + r.queue_kind)) : statusBadge(r.status) },
+        { title: t('due'), render: (r) => fmtDate(r.submitted_at) },
+      ],
+    })));
 }
 
 export async function attempt([id]) {

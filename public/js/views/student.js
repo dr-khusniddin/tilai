@@ -1,4 +1,4 @@
-import { api, h, toast, errMsg, navigate, fmtDate, statusBadge, modal } from '../core.js';
+import { api, h, toast, errMsg, navigate, fmtDate, statusBadge, modal, pageHead } from '../core.js';
 import { t, L } from '../i18n.js';
 
 const SKILLS = ['listening', 'dialogue', 'explanation', 'reading', 'writing'];
@@ -33,9 +33,9 @@ export async function tasks(_p, state) {
   const list = await api('/my/assignments');
   if (!list.length) return h('div.card.empty', t('no_tasks'));
   return h('div',
-    h('h1', t('nav_tasks')),
+    pageHead(t('nav_tasks')),
     h('div.grid', list.map((a) => h('a.card.task-card', { href: '#/task/' + a.id },
-      h('div.row', h('span.chip', t('kind_' + a.kind)), h('span.level', a.level)),
+      h('div.row', h('span.chip', t('kind_' + a.kind)), h('span.level.' + a.level, a.level)),
       h('h3', L(a.title)),
       h('p.muted', t('skill_' + a.skill)),
       a.due_date ? h('p.muted', t('due') + ': ' + fmtDate(a.due_date)) : null,
@@ -255,7 +255,7 @@ export async function progress(_p, state) {
   const d = await api('/my/progress');
   const minKey = { not_configured: 'min_not_configured', no_data: 'min_no_data', done: 'min_done', recheck: 'min_recheck' }[d.minimum.status];
   return h('div',
-    h('h1', t('nav_progress')),
+    pageHead(t('nav_progress')),
     h('div.card', h('h3', t('my_levels')),
       h('div.levels', SKILLS.map((s) => h('div.level-box', h('span.muted', t('skill_' + s)),
         h('b.level-big', d.levels[s] ? (d.levels[s].level === 'pending' ? t('level_pending') : d.levels[s].level) : '—'))))),
@@ -289,7 +289,7 @@ function sparkline(scores) {
 // ---------- роль партнёра ----------
 export async function partner() {
   const list = await api('/my/partner');
-  return h('div', h('h1', t('nav_partner')),
+  return h('div', pageHead(t('nav_partner')),
     list.length ? list.map((p) => h('div.card',
       h('h3', t('partner_title')), h('p.muted', `${L(p.title)} · ${p.student_name} · ${p.level}`),
       h('blockquote.partner-card', L(p.partner_card)),

@@ -120,19 +120,22 @@ r.get('/groups', auth.requireRole('admin', 'methodist', 'teacher'), wrap(async (
 }));
 
 r.post('/groups', auth.requireRole('admin', 'methodist'), wrap(async (req, res) => {
-  const { name, course_id, teacher_id, research_arm = 'none', stream } = req.body || {};
+  const { name, course_id, teacher_id, research_arm = 'none', stream, subject, starts_on, ends_on } = req.body || {};
   if (!name || !course_id) return res.status(400).json({ error: 'bad_group' });
-  const g = await db.one('INSERT INTO groups(name,course_id,teacher_id,research_arm,stream) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-    [name, course_id, teacher_id || null, research_arm, stream || null]);
+  const { inviteCode } = require('./classroom');
+  const g = await db.one(
+    'INSERT INTO groups(name,course_id,teacher_id,research_arm,stream,subject,starts_on,ends_on,invite_code) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',
+    [name, course_id, teacher_id || null, research_arm, stream || null, subject || null, starts_on || null, ends_on || null, inviteCode()]);
   await db.audit(req.user.id, 'group.create', 'groups', g.id);
   res.json(g);
 }));
 
 r.patch('/groups/:id', auth.requireRole('admin', 'methodist'), wrap(async (req, res) => {
-  const { name, teacher_id, research_arm, stream } = req.body || {};
+  const { name, teacher_id, research_arm, stream, subject, starts_on, ends_on } = req.body || {};
   const g = await db.one(
-    `UPDATE groups SET name=COALESCE($2,name), teacher_id=COALESCE($3,teacher_id), research_arm=COALESCE($4,research_arm), stream=COALESCE($5,stream)
-      WHERE id=$1 RETURNING *`, [req.params.id, name ?? null, teacher_id ?? null, research_arm ?? null, stream ?? null]);
+    `UPDATE groups SET name=COALESCE($2,name), teacher_id=COALESCE($3,teacher_id), research_arm=COALESCE($4,research_arm), stream=COALESCE($5,stream),
+            subject=COALESCE($6,subject), starts_on=COALESCE($7,starts_on), ends_on=COALESCE($8,ends_on)
+      WHERE id=$1 RETURNING *`, [req.params.id, name ?? null, teacher_id ?? null, research_arm ?? null, stream ?? null, subject ?? null, starts_on || null, ends_on || null]);
   if (!g) return res.status(404).json({ error: 'not_found' });
   await db.audit(req.user.id, 'group.update', 'groups', g.id, req.body);
   res.json(g);

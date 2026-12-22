@@ -1,5 +1,6 @@
 // Общие утилиты интерфейса: API, построение DOM, уведомления, роутинг.
 import { t } from './i18n.js';
+import { icon } from './icons.js';
 
 export async function api(path, { method = 'GET', body, form, raw } = {}) {
   const opts = { method, headers: { 'X-Requested-With': 'tilai' }, credentials: 'same-origin' };
@@ -100,3 +101,50 @@ export function field(label, input, hint) {
 export function linesToArray(text) {
   return text.split('\n').map((s) => s.trim()).filter(Boolean);
 }
+
+// ---------- компоненты интерфейса ----------
+
+export function pageHead(title, ...right) {
+  return h('div.page-head', h('h1', title), h('div.spacer'), right);
+}
+
+export function stat(iconName, color, value, label, href) {
+  return h(href ? 'a.stat' : 'div.stat', href ? { href } : {}, h('div.ico.' + color, icon(iconName)), h('div', h('b', value ?? '—'), h('span', label)));
+}
+
+export function iconBtn(name, color, title, onclick) {
+  return h('button.sq.' + color, { type: 'button', title, 'aria-label': title, onclick: (e) => { e.stopPropagation(); onclick(e); } }, icon(name));
+}
+
+/**
+ * Таблица с поиском и постраничным выводом.
+ * columns: [{title, render(row) → Node|string, text?(row) → string для поиска}]
+ */
+export function dataTable({ columns, rows, pageSize = 20, onRow, searchable = true, empty = '—' }) {
+  let page = 0; let query = '';
+  const tbody = h('tbody');
+  const pager = h('div.pager');
+  const textOf = (r) => columns.map((c) => (c.text ? c.text(r) : typeof c.render(r) === 'string' ? c.render(r) : '')).join(' ').toLowerCase();
+  const index = rows.map((r) => [r, textOf(r)]);
+  const draw = () => {
+    const list = index.filter(([, txt]) => !query || txt.includes(query)).map(([r]) => r);
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
+    page = Math.min(page, pages - 1);
+    const slice = list.slice(page * pageSize, page * pageSize + pageSize);
+    tbody.replaceChildren(...(slice.length ? slice.map((r) => h('tr', onRow ? { class: 'clickable', onclick: () => onRow(r) } : {}, columns.map((c) => h('td', { class: c.cls || '' }, c.render(r)))))
+      : [h('tr', h('td', { colSpan: columns.length, class: 'muted' }, empty))]));
+    pager.replaceChildren(
+      h('span', tFmt(list.length ? page * pageSize + 1 : 0, Math.min(list.length, (page + 1) * pageSize), list.length)),
+      h('button', { disabled: page === 0, onclick: () => { page--; draw(); } }, '‹'),
+      h('button', { disabled: page >= pages - 1, onclick: () => { page++; draw(); } }, '›'));
+  };
+  const search = h('label.searchbox', icon('search'), h('input', { type: 'search', placeholder: tKey('search'), oninput: (e) => { query = e.target.value.toLowerCase().trim(); page = 0; draw(); } }));
+  draw();
+  return h('div',
+    searchable ? h('div.table-tools', search) : null,
+    h('div.scroll', h('table.table', h('thead', h('tr', columns.map((c) => h('th', c.title)))), tbody)),
+    rows.length > pageSize || searchable ? pager : null);
+}
+
+function tKey(k) { return t(k); }
+function tFmt(a, b, n) { return t('page_of', { a, b, n }); }

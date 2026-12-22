@@ -6,7 +6,6 @@
   "scripts": {
     "start": "node src/server.js",
     "seed": "node src/db/seed.js",
-    "seed:demo": "node src/db/seed.js --demo",
     "create-admin": "node src/scripts/create-admin.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "dev": "AI_MOCK=1 node --watch src/server.js"

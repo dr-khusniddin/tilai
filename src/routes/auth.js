@@ -15,6 +15,7 @@ r.post('/login', limiter, wrap(async (req, res) => {
     return res.status(401).json({ error: 'bad_credentials' });
   }
   auth.setCookie(res, auth.sign(u));
+  await db.query('UPDATE users SET last_login_at=now() WHERE id=$1', [u.id]);
   await db.audit(u.id, 'login');
   res.json({ id: u.id, role: u.role, full_name: u.full_name, lang: u.lang });
 }));

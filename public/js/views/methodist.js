@@ -1,4 +1,5 @@
-import { api, h, toast, errMsg, navigate, field, linesToArray } from '../core.js';
+import { api, h, toast, errMsg, navigate, field, linesToArray, pageHead } from '../core.js';
+import { icon } from '../icons.js';
 import { t, L } from '../i18n.js';
 
 const SKILLS = ['listening', 'dialogue', 'explanation', 'reading', 'writing'];
@@ -8,19 +9,20 @@ export async function topics(_p, state) {
   const [list, courses] = await Promise.all([api('/topics'), api('/courses')]);
   const canEdit = ['admin', 'methodist'].includes(state.me.role);
   return h('div',
-    h('div.row.between', h('h1', t('topics_title')), canEdit ? h('a.button.primary', { href: '#/topic/new' }, '+ ' + t('new_topic')) : null),
+    pageHead(t('topics_title'), canEdit ? h('a.button.primary', { href: '#/topic/new' }, icon('plus'), t('new_topic')) : null),
     courses.map((c) => h('div.card',
       h('h3', L(c.title)),
-      h('table.table', h('tbody', list.filter((x) => x.course_id === c.id).map((x) => h('tr', { class: 'clickable', onclick: () => navigate('#/topic/' + x.id) },
+      h('table.table', h('thead', h('tr', h('th', t('topic')), h('th', t('skill')), h('th', t('variants')), h('th', ''))), h('tbody', list.filter((x) => x.course_id === c.id).map((x) => h('tr', { class: 'clickable', onclick: () => navigate('#/topic/' + x.id) },
         h('td', L(x.title)), h('td', t('skill_' + x.skill)),
-        h('td', (x.levels || []).sort().map((l) => h('span.level', l))),
+        h('td', (x.levels || []).sort().map((l) => h('span.level.' + l, l))),
         h('td', h('span.badge.' + (x.status === 'approved' ? 'st-published' : 'st-draft'), t(x.status))))))))));
 }
 
-const bi = (obj = {}) => ({ uz: h('input', { value: obj.uz || '' }), ru: h('input', { value: obj.ru || '' }) });
-const biArea = (obj = {}, rows = 3) => ({ uz: h('textarea', { rows, value: obj.uz || '' }), ru: h('textarea', { rows, value: obj.ru || '' }) });
-const biVal = (x) => ({ uz: x.uz.value.trim(), ru: x.ru.value.trim() });
-const biField = (label, x) => h('div.bi', h('span.label', label), h('div.bi-row', h('label', 'uz', x.uz), h('label', 'ru', x.ru)));
+const LG = ['uz', 'ru', 'en'];
+const bi = (obj = {}) => Object.fromEntries(LG.map((l) => [l, h('input', { value: obj?.[l] || '' })]));
+const biArea = (obj = {}, rows = 3) => Object.fromEntries(LG.map((l) => [l, h('textarea', { rows, value: obj?.[l] || '' })]));
+const biVal = (x) => Object.fromEntries(LG.map((l) => [l, x[l].value.trim()]));
+const biField = (label, x) => h('div.bi', h('span.label', label), h('div.bi-row', LG.map((l) => h('label', l === 'uz' ? 'oʻzbekcha' : l === 'ru' ? 'русский' : 'English', x[l]))));
 
 export async function topic([id], state) {
   const isNew = id === 'new';
@@ -74,20 +76,25 @@ export async function topic([id], state) {
     const v = tp.variants.find((x) => x.level === level && x.set_no === set) || {};
     const instr = biArea(v.instruction, 2);
     const card = biArea(v.partner_card, 3);
-    const supports = h('textarea', { rows: 3, value: (v.supports || []).map((s) => s.ru || s.uz || s).join('\n') });
-    const facts = h('textarea', { rows: 3, value: (v.facts || []).map((s) => s.ru || s.uz || s).join('\n') });
+    const linesOf = (arr) => Object.fromEntries(LG.map((l) => [l, (arr || []).map((x) => (typeof x === 'string' ? x : x[l] || '')).join('\n')]));
+    const supports = biArea(linesOf(v.supports), 3);
+    const facts = biArea(linesOf(v.facts), 3);
     const example = h('input', { value: v.example || '', lang: 'en' });
     const crits = (v.criteria?.length ? v.criteria : ['interaction', 'vocabulary', 'clarity', 'accuracy'].map((key) => ({ key }))).map((c) => ({ key: c.key, title: bi(c.title), descr: biArea(c.descriptor, 2) }));
     return h('details.card.soft', h('summary', h('b', level), ` · set ${set}`, v.id ? '' : h('span.muted', ' — ' + t('draft'))),
       biField(t('instruction'), instr), biField(t('partner_card'), card),
-      field(t('facts_lines'), facts), field(t('supports_lines'), supports), field(t('example'), example),
+      biField(t('facts_lines'), facts), biField(t('supports_lines'), supports), field(t('example'), example),
       h('h4', t('level_criteria')),
       crits.map((c) => h('div', h('b.small', c.key), biField(t('name'), c.title), biField('4', c.descr))),
       canEdit ? h('button.primary', { onclick: async () => {
-        const toBi = (txt) => linesToArray(txt).map((s) => ({ uz: s, ru: s }));
+        const toBi = (x) => {
+          const cols = Object.fromEntries(LG.map((l) => [l, linesToArray(x[l].value)]));
+          const n = Math.max(...LG.map((l) => cols[l].length));
+          return Array.from({ length: n }, (_, i) => Object.fromEntries(LG.map((l) => [l, cols[l][i] || cols.ru[i] || cols.uz[i] || ''])));
+        };
         try {
           await api(`/topics/${id}/variants/${level}/${set}`, { method: 'PUT', body: {
-            instruction: biVal(instr), partner_card: biVal(card), facts: toBi(facts.value), supports: toBi(supports.value), example: example.value,
+            instruction: biVal(instr), partner_card: biVal(card), facts: toBi(facts), supports: toBi(supports), example: example.value,
             criteria: crits.map((c) => ({ key: c.key, title: biVal(c.title), descriptor: biVal(c.descr) })) } });
           toast(t('saved'));
         } catch (e) { toast(errMsg(e), 'err'); }
@@ -116,7 +123,7 @@ export async function settings(_p, state) {
   const minInputs = Object.fromEntries(keys.map((k) => [k, num(s.minimum_thresholds?.[k] ?? '')]));
   const row = (label, ...inputs) => h('tr', h('td', label), h('td', inputs));
   return h('div',
-    h('h1', t('settings_title')),
+    pageHead(t('settings_title')),
     h('p.notice', t('settings_note')),
     h('div.card', h('table.table.settings', h('tbody',
       row(t('set_points'), f.full, f.partial, f.none),
