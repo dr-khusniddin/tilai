@@ -248,3 +248,19 @@ test('студент видит свой прогресс: уровни и по�
   assert.ok(p.potential.length >= 1);
   assert.strictEqual(p.minimum.status, 'no_data');
 });
+
+test('аудио ответа хранится в базе и доступно проверяющему, но не чужому студенту', async () => {
+  const s = await login('student4');
+  const asg = (await s.get('/api/my/assignments')).body[0];
+  const a = (await s.post(`/api/my/assignments/${asg.id}/attempts`).set(H).send({ mode: 'check' })).body;
+  const bytes = Buffer.from('fake-webm-audio-bytes');
+  const up = await s.post(`/api/my/attempts/${a.id}/audio`).set(H).attach('audio', bytes, { filename: 'a.webm', contentType: 'audio/webm' });
+  assert.strictEqual(up.status, 200, JSON.stringify(up.body));
+  await s.post(`/api/my/attempts/${a.id}/submit`).set(H).send({ answer_text: 'Hello, where does it hurt?' });
+  const t = await login('teacher1');
+  const got = await t.get(`/api/attempts/${a.id}/audio`).buffer(true).parse((res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+  assert.strictEqual(got.status, 200);
+  assert.ok(Buffer.compare(got.body, bytes) === 0);
+  const other = await login('student5');
+  assert.strictEqual((await other.get(`/api/attempts/${a.id}/audio`)).status, 403);
+});

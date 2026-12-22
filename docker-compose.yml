@@ -27,8 +27,6 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
       WHISPER_URL: ${WHISPER_URL:-http://whisper:8000}
-    volumes:
-      - uploads:/data/uploads
     ports:
       - "127.0.0.1:3000:3000"   # снаружи — через nginx с HTTPS
 
@@ -55,5 +53,4 @@ services:
 
 volumes:
   pgdata:
-  uploads:
   whisper-models:

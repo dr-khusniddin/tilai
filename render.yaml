@@ -1,0 +1,32 @@
+# Render Blueprint: веб-сервис + PostgreSQL. Пилотное размещение до переезда на сервер в Узбекистане.
+services:
+  - type: web
+    name: tilai
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tilai-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5
+
+databases:
+  - name: tilai-db
+    plan: free
+    region: frankfurt
+    databaseName: tilai
+    user: tilai

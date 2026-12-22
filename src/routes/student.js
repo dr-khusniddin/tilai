@@ -1,8 +1,5 @@
 'use strict';
 const express = require('express');
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 const multer = require('multer');
 const db = require('../db');
 const auth = require('../auth');
@@ -15,12 +12,8 @@ const { wrap } = require('../access');
 const r = express.Router();
 const student = auth.requireRole('student');
 
-fs.mkdirSync(config.uploadsDir, { recursive: true });
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: config.uploadsDir,
-    filename: (_req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + (path.extname(file.originalname || '').slice(0, 6) || '.webm')),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: config.maxAudioMb * 1024 * 1024 },
   fileFilter: (_req, file, cb) => cb(null, /^audio\//.test(file.mimetype) || file.mimetype === 'video/webm'),
 });
@@ -94,14 +87,15 @@ r.post('/my/assignments/:id/attempts', student, wrap(async (req, res) => {
 r.post('/my/attempts/:id/audio', student, upload.single('audio'), wrap(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'no_audio' });
   const a = await db.one(
-    "SELECT at.id, at.audio_path FROM attempts at JOIN assignments asg ON asg.id=at.assignment_id WHERE at.id=$1 AND asg.student_id=$2 AND at.status='draft'",
+    "SELECT at.id FROM attempts at JOIN assignments asg ON asg.id=at.assignment_id WHERE at.id=$1 AND asg.student_id=$2 AND at.status='draft'",
     [req.params.id, req.user.id]);
-  if (!a || !(await consent(req.user.id, 'recording'))) {
-    fs.unlink(req.file.path, () => {});
-    return res.status(a ? 403 : 404).json({ error: a ? 'recording_consent_required' : 'not_found' });
-  }
-  if (a.audio_path) fs.unlink(a.audio_path, () => {});
-  await db.query('UPDATE attempts SET audio_path=$2 WHERE id=$1', [a.id, req.file.path]);
+  if (!a) return res.status(404).json({ error: 'not_found' });
+  if (!(await consent(req.user.id, 'recording'))) return res.status(403).json({ error: 'recording_consent_required' });
+  await db.query(
+    `INSERT INTO audio_files(attempt_id, mime, data) VALUES ($1,$2,$3)
+     ON CONFLICT (attempt_id) DO UPDATE SET mime=EXCLUDED.mime, data=EXCLUDED.data, created_at=now()`,
+    [a.id, req.file.mimetype.split(';')[0], req.file.buffer]);
+  await db.query("UPDATE attempts SET audio_path='db' WHERE id=$1", [a.id]);
   res.json({ ok: true });
 }));
 

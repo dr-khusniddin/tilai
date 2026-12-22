@@ -4,7 +4,7 @@ const path = require('path');
 const { Pool } = require('pg');
 const config = require('../config');
 
-const pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
+const pool = new Pool({ connectionString: config.databaseUrl, max: 10, ssl: process.env.PGSSL === '1' ? { rejectUnauthorized: false } : undefined });
 
 async function query(text, params) {
   return pool.query(text, params);

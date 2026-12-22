@@ -75,7 +75,8 @@ async function processAttempt(attemptId) {
   let { attempt, topic, variant, scale } = await attemptContext(attemptId);
   if (!attempt.transcript && attempt.audio_path && transcribe.enabled()) {
     try {
-      const text = await transcribe.transcribe(attempt.audio_path);
+      const f = await db.one('SELECT mime, data FROM audio_files WHERE attempt_id=$1', [attemptId]);
+      const text = f ? await transcribe.transcribe(f.data, f.mime) : null;
       if (text) {
         await db.query("UPDATE attempts SET transcript=$2, transcript_source='whisper' WHERE id=$1", [attemptId, text]);
         attempt.transcript = text;

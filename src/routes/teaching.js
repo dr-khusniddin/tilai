@@ -1,6 +1,5 @@
 'use strict';
 const express = require('express');
-const fs = require('fs');
 const db = require('../db');
 const auth = require('../auth');
 const settings = require('../services/settings');
@@ -147,14 +146,15 @@ r.post('/attempts/:id/review', staff, wrap(async (req, res) => {
 
 // Аудио ответа: студент-владелец или проверяющий
 r.get('/attempts/:id/audio', auth.requireAuth, wrap(async (req, res) => {
-  const a = await db.one('SELECT at.audio_path, at.mode, asg.student_id FROM attempts at JOIN assignments asg ON asg.id=at.assignment_id WHERE at.id=$1', [req.params.id]);
-  if (!a?.audio_path) return res.status(404).end();
+  const a = await db.one('SELECT at.mode, asg.student_id FROM attempts at JOIN assignments asg ON asg.id=at.assignment_id WHERE at.id=$1', [req.params.id]);
+  if (!a) return res.status(404).end();
   const owner = a.student_id === req.user.id;
   if (!owner && !(a.mode === 'check' && (await canReview(req.user, req.params.id)))) return res.status(403).end();
-  if (!fs.existsSync(a.audio_path)) return res.status(404).end();
+  const f = await db.one('SELECT mime, data FROM audio_files WHERE attempt_id=$1', [req.params.id]);
+  if (!f) return res.status(404).end();
   await db.audit(req.user.id, 'audio.access', 'attempts', Number(req.params.id));
   res.setHeader('Cache-Control', 'private, no-store');
-  res.sendFile(a.audio_path);
+  res.type(f.mime).send(f.data);
 }));
 
 module.exports = r;
