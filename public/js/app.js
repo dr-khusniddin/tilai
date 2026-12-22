@@ -1,4 +1,4 @@
-import { api, h, toast, errMsg, modal, field } from './core.js';
+import { api, h } from './core.js';
 import { t, setLang, getLang, LANGS } from './i18n.js';
 import { icon } from './icons.js';
 import { applyTheme, toggleTheme, getTheme } from './theme.js';
@@ -10,17 +10,19 @@ import * as review from './views/review.js';
 import * as methodist from './views/methodist.js';
 import * as admin from './views/admin.js';
 import * as research from './views/research.js';
+import * as profile from './views/profile.js';
+import * as emails from './views/emails.js';
 
 const state = { me: null, setupNeeded: false };
 const main = () => document.getElementById('main');
 
 const NAV = {
-  student: [['#/home', 'nav_dashboard', 'home'], ['#/tasks', 'nav_tasks', 'tasks'], ['#/progress', 'nav_progress', 'progress'], ['#/partner', 'nav_partner', 'partner']],
-  teacher: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review']],
-  methodist: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/topics', 'nav_topics', 'topics'], ['#/settings', 'nav_settings', 'settings']],
+  student: [['#/home', 'nav_dashboard', 'home'], ['#/tasks', 'nav_tasks', 'tasks'], ['#/progress', 'nav_progress', 'progress'], ['#/partner', 'nav_partner', 'partner'], ['#/profile', 'nav_profile', 'users']],
+  teacher: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/emails', 'nav_emails', 'inbox'], ['#/profile', 'nav_profile', 'users']],
+  methodist: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/topics', 'nav_topics', 'topics'], ['#/emails', 'nav_emails', 'inbox'], ['#/settings', 'nav_settings', 'settings'], ['#/profile', 'nav_profile', 'users']],
   admin: [['#/home', 'nav_dashboard', 'home'], ['#/users', 'nav_users', 'users'], ['#/groups', 'nav_groups', 'groups'], ['#/topics', 'nav_topics', 'topics'],
-    ['#/review', 'nav_review', 'review'], ['#/settings', 'nav_settings', 'settings'], ['#/research', 'nav_research', 'research'], ['#/audit', 'nav_audit', 'audit']],
-  researcher: [['#/research', 'nav_research', 'research']],
+    ['#/review', 'nav_review', 'review'], ['#/emails', 'nav_emails', 'inbox'], ['#/settings', 'nav_settings', 'settings'], ['#/research', 'nav_research', 'research'], ['#/audit', 'nav_audit', 'audit']],
+  researcher: [['#/research', 'nav_research', 'research'], ['#/profile', 'nav_profile', 'users']],
 };
 
 const ROUTES = [
@@ -37,9 +39,12 @@ const ROUTES = [
   [/^#\/topics$/, () => methodist.topics],
   [/^#\/topic\/(\d+|new)$/, () => methodist.topic],
   [/^#\/settings$/, () => methodist.settings],
-  [/^#\/users$/, () => admin.users],
+  [/^#\/users(\?.*)?$/, () => admin.users],
   [/^#\/audit$/, () => admin.audit],
   [/^#\/research$/, () => research.page],
+  [/^#\/profile$/, () => profile.profile],
+  [/^#\/report$/, () => profile.report],
+  [/^#\/emails$/, () => emails.page],
 ];
 
 export function langSelect(onChange) {
@@ -75,7 +80,7 @@ function sidebar() {
     h('div.side-tools', langSelect(), themeButton()),
     h('div.me-card',
       h('div.avatar', initials(me.full_name)),
-      h('div.who', { role: 'button', tabIndex: 0, style: { cursor: 'pointer' }, onclick: userMenu, onkeydown: (e) => { if (e.key === 'Enter') userMenu(); } },
+      h('div.who', { role: 'button', tabIndex: 0, style: { cursor: 'pointer' }, onclick: () => { location.hash = '#/profile'; }, onkeydown: (e) => { if (e.key === 'Enter') location.hash = '#/profile'; } },
         h('b', me.full_name), h('small', t('role_' + me.role))),
       h('button', { title: t('logout'), 'aria-label': t('logout'), onclick: logout }, icon('logout'))));
 }
@@ -85,19 +90,6 @@ async function logout() {
   state.me = null;
   location.hash = '#/';
   render();
-}
-
-function userMenu() {
-  const cur = h('input', { type: 'password', autocomplete: 'current-password' });
-  const nxt = h('input', { type: 'password', autocomplete: 'new-password', minLength: 8 });
-  modal(state.me.full_name, h('div',
-    h('p.muted', t('role_' + state.me.role) + ' · ' + state.me.login),
-    h('h4', t('change_password')), field(t('password'), cur), field(t('password') + ' · ' + t('password_min8'), nxt)), [
-    { label: t('logout'), onclick: logout },
-    { label: t('save'), primary: true, onclick: async () => {
-      try { await api('/auth/password', { method: 'POST', body: { current: cur.value, next: nxt.value } }); toast(t('saved')); } catch (e) { toast(errMsg(e), 'err'); return false; }
-    } },
-  ]);
 }
 
 async function route() {
@@ -116,6 +108,7 @@ async function route() {
         m.replaceChildren(await get()(match.slice(1), state));
       } catch (e) {
         if (e.status === 401) { state.me = null; return render(); }
+        if (e.message === 'pending_approval') return boot();
         m.replaceChildren(h('div.card', h('p.error', errMsg(e))));
       }
       window.scrollTo(0, 0);
@@ -138,8 +131,22 @@ function renderShell() {
   route();
 }
 
+function pendingView() {
+  return h('div.pending-wrap', h('div.auth-card', { style: { textAlign: 'center' } },
+    h('img', { src: '/icons/logo.svg', alt: '', width: 64, height: 64 }),
+    h('h1', t('pending_title')),
+    h('p.muted', t('pending_text')),
+    state.me.groups?.length ? h('p', h('span.chip', state.me.groups.map((g) => g.name).join(', '))) : null,
+    h('div.row', { style: { justifyContent: 'center', marginTop: '1rem' } },
+      h('button', { onclick: () => boot() }, '↻'), langSelect(), themeButton(), h('button', { onclick: logout }, icon('logout'), t('logout')))));
+}
+
 function render() {
   document.title = 'Til AI';
+  if (state.me?.status === 'pending') {
+    document.getElementById('app').replaceChildren(pendingView());
+    return;
+  }
   if (!state.me) {
     document.getElementById('app').replaceChildren(pub.render(state, { onAuth: boot, langSelect, themeButton, setup: state.setupNeeded }));
     return;

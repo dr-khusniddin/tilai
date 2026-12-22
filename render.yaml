@@ -23,6 +23,13 @@ services:
         sync: false
       - key: ANTHROPIC_MODEL
         value: claude-sonnet-5-5
+      # Gmail: адрес и «пароль приложения» (myaccount.google.com → Безопасность → Пароли приложений)
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SITE_URL
+        value: https://tilai.onrender.com
 
 databases:
   - name: tilai-db

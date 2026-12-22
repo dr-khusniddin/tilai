@@ -60,7 +60,7 @@ async function groupJournal(groupId) {
   if (!group) return null;
   const students = await db.many(
     `SELECT u.id, u.full_name, ps.code FROM group_members gm JOIN users u ON u.id=gm.user_id
-       LEFT JOIN pseudonyms ps ON ps.user_id=u.id WHERE gm.group_id=$1 AND u.role='student' ORDER BY u.full_name`, [groupId]);
+       LEFT JOIN pseudonyms ps ON ps.user_id=u.id WHERE gm.group_id=$1 AND u.role='student' AND u.status='active' ORDER BY u.full_name`, [groupId]);
   const pubs = await db.many(
     `SELECT p.id, p.kind, p.due_date, p.created_at, t.title, t.skill FROM publications p JOIN topics t ON t.id=p.topic_id
       WHERE p.group_id=$1 ORDER BY p.created_at`, [groupId]);
@@ -89,6 +89,7 @@ async function groupJournal(groupId) {
       row.cells[p.id] = {
         level: cell.level,
         supports: cell.supports,
+        attempt_id: best?.id ?? null,
         score: best?.final_score ?? null,
         mark: best?.final_mark ?? null,
         status: pending ? pending.status : best ? 'published' : 'not_started',

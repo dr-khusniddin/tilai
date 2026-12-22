@@ -1,5 +1,5 @@
 // Публичная часть: главная страница, вход, регистрация по коду группы, первоначальная настройка.
-import { api, h, errMsg, field } from '../core.js';
+import { api, h, errMsg, field, phoneInput, loginInput, nameInput } from '../core.js';
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 
@@ -39,7 +39,9 @@ function landing(ctx) {
 }
 
 function loginForm(ctx) {
-  const login = h('input', { name: 'login', autocomplete: 'username', required: true, autocapitalize: 'none' });
+  const login = loginInput();
+  login.name = 'login';
+  login.required = true;
   const pw = h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true });
   const msg = h('p.error');
   return shell(ctx, h('div.auth-wrap', h('form.auth-card', { onsubmit: async (e) => {
@@ -63,10 +65,11 @@ function registerForm(ctx, presetCode) {
   const found = h('div');
   const rest = h('div', { hidden: true });
   const msg = h('p.error');
-  const name = h('input', { autocomplete: 'name' });
-  const login = h('input', { autocomplete: 'username', autocapitalize: 'none' });
+  const name = nameInput();
+  const login = loginInput();
   const pw = h('input', { type: 'password', autocomplete: 'new-password', minLength: 8 });
-  const email = h('input', { type: 'email', autocomplete: 'email' });
+  const email = h('input', { type: 'email', autocomplete: 'email', maxLength: 120 });
+  const phone = phoneInput();
   const adult = h('input', { type: 'checkbox', checked: true });
   const c = { participation: h('input', { type: 'checkbox' }), recording: h('input', { type: 'checkbox' }), research: h('input', { type: 'checkbox' }) };
   const minorNote = h('p.notice.small', { hidden: true }, t('minor_note'));
@@ -81,7 +84,7 @@ function registerForm(ctx, presetCode) {
   };
   rest.append(
     field(t('full_name'), name), field(t('login_name'), login, t('err_bad_login')), field(t('password'), pw, t('password_min8')),
-    field(t('email') + ' (' + t('optional') + ')', email),
+    field(t('email') + ' (' + t('optional') + ')', email), field(t('phone') + ' (' + t('optional') + ')', phone),
     h('label.check', adult, t('i_am_adult')), minorNote,
     h('h3', t('consent_title')),
     h('label.check', c.participation, t('consent_participation')),
@@ -95,7 +98,7 @@ function registerForm(ctx, presetCode) {
     msg.textContent = '';
     try {
       await api('/public/register', { method: 'POST', body: {
-        code: codeIn.value, full_name: name.value, login: login.value, password: pw.value, email: email.value || null,
+        code: codeIn.value, full_name: name.value, login: login.value, password: pw.value, email: email.value || null, phone: phone.getValue(),
         adult: adult.checked, lang: document.documentElement.lang,
         consents: { participation: c.participation.checked, recording: c.recording.checked, research: c.research.checked } } });
       location.hash = '#/home';
@@ -109,8 +112,8 @@ function registerForm(ctx, presetCode) {
 }
 
 function setupForm(ctx) {
-  const name = h('input', { autocomplete: 'name' });
-  const login = h('input', { autocomplete: 'username', autocapitalize: 'none', value: 'admin' });
+  const name = nameInput();
+  const login = loginInput('admin');
   const pw = h('input', { type: 'password', autocomplete: 'new-password', minLength: 10 });
   const msg = h('p.error');
   return shell(ctx, h('div.auth-wrap', h('form.auth-card', { onsubmit: async (e) => {

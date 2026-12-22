@@ -155,4 +155,24 @@ r.get('/my/progress', student, wrap(async (req, res) => {
   });
 }));
 
+// Мои данные: профиль, уровни и все опубликованные результаты — для печати или сохранения
+r.get('/my/report', student, wrap(async (req, res) => {
+  const me = await db.one(
+    `SELECT u.full_name, u.login, u.email, u.phone, u.passport, u.created_at,
+            (SELECT string_agg(g.name, ', ') FROM group_members gm JOIN groups g ON g.id=gm.group_id WHERE gm.user_id=u.id) AS groups
+       FROM users u WHERE u.id=$1`, [req.user.id]);
+  const results = await db.many(
+    `SELECT t.title, t.skill, asg.level, a.attempt_no, a.final_score, a.final_mark, a.published_at
+       FROM attempts a JOIN assignments asg ON asg.id=a.assignment_id JOIN publications p ON p.id=asg.publication_id JOIN topics t ON t.id=p.topic_id
+      WHERE asg.student_id=$1 AND a.mode='check' AND a.status='published' ORDER BY a.published_at`, [req.user.id]);
+  const settings = require('../services/settings');
+  res.json({
+    me, results,
+    levels: (await journal.currentLevels([req.user.id]))[req.user.id] || {},
+    potential: await journal.potential(req.user.id),
+    minimum: await journal.minimumFor(req.user.id, await settings.getAll()),
+    generated_at: new Date().toISOString(),
+  });
+}));
+
 module.exports = r;

@@ -10,14 +10,18 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders
 
 r.post('/login', limiter, wrap(async (req, res) => {
   const { login, password } = req.body || {};
-  const u = await db.one('SELECT * FROM users WHERE login=$1 AND active', [String(login || '').trim().toLowerCase()]);
+  const u = await db.one("SELECT * FROM users WHERE login=$1", [String(login || '').trim().toLowerCase()]);
   if (!u || !(await auth.check(String(password || ''), u.password_hash))) {
     return res.status(401).json({ error: 'bad_credentials' });
+  }
+  if (!u.active || u.status === 'archived') return res.status(403).json({ error: 'account_archived' });
+  if (u.banned_until && new Date(u.banned_until) > new Date()) {
+    return res.status(403).json({ error: 'account_banned', details: { until: u.banned_until, reason: u.ban_reason } });
   }
   auth.setCookie(res, auth.sign(u));
   await db.query('UPDATE users SET last_login_at=now() WHERE id=$1', [u.id]);
   await db.audit(u.id, 'login');
-  res.json({ id: u.id, role: u.role, full_name: u.full_name, lang: u.lang });
+  res.json({ id: u.id, role: u.role, full_name: u.full_name, lang: u.lang, status: u.status });
 }));
 
 r.post('/logout', (req, res) => {
@@ -27,7 +31,29 @@ r.post('/logout', (req, res) => {
 
 r.get('/me', auth.requireAuth, wrap(async (req, res) => {
   const consents = await db.many('SELECT kind, granted FROM consents WHERE user_id=$1', [req.user.id]);
-  res.json({ ...req.user, consents: Object.fromEntries(consents.map((c) => [c.kind, c.granted])) });
+  const groups = await db.many('SELECT g.id, g.name FROM group_members gm JOIN groups g ON g.id=gm.group_id WHERE gm.user_id=$1', [req.user.id]);
+  const { banned_until, ...me } = req.user;
+  res.json({ ...me, groups, consents: Object.fromEntries(consents.map((c) => [c.kind, c.granted])) });
+}));
+
+// Свой профиль: контакты и паспорт. ФИО, логин и роль меняет только администратор.
+r.patch('/profile', auth.requireAuth, wrap(async (req, res) => {
+  const v = require('../validate');
+  const b = req.body || {};
+  const upd = {};
+  if ('email' in b) upd.email = v.email(b.email);
+  if ('phone' in b) upd.phone = v.phone(b.phone);
+  if ('passport' in b) upd.passport = v.passport(b.passport);
+  const keys = Object.keys(upd);
+  if (!keys.length) return res.json({ ok: true });
+  try {
+    await db.query(`UPDATE users SET ${keys.map((k, i) => `${k}=$${i + 2}`).join(', ')} WHERE id=$1`, [req.user.id, ...keys.map((k) => upd[k])]);
+  } catch (e) {
+    if (e.code === '23505') return res.status(409).json({ error: 'passport_taken' });
+    throw e;
+  }
+  await db.audit(req.user.id, 'profile.update', 'users', req.user.id, { fields: keys });
+  res.json({ ok: true, ...upd });
 }));
 
 r.post('/lang', auth.requireAuth, wrap(async (req, res) => {
@@ -41,7 +67,7 @@ r.post('/password', auth.requireAuth, wrap(async (req, res) => {
   const { current, next } = req.body || {};
   const u = await db.one('SELECT password_hash FROM users WHERE id=$1', [req.user.id]);
   if (!(await auth.check(String(current || ''), u.password_hash))) return res.status(400).json({ error: 'bad_password' });
-  if (String(next || '').length < 8) return res.status(400).json({ error: 'too_short' });
+  if (String(next || '').length < 8) return res.status(400).json({ error: 'password_too_short' });
   await db.query('UPDATE users SET password_hash=$2 WHERE id=$1', [req.user.id, await auth.hash(next)]);
   await db.audit(req.user.id, 'password.change');
   res.json({ ok: true });

@@ -11,10 +11,6 @@ const r = express.Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 const LANGS = ['uz', 'ru', 'en'];
 
-function validLogin(login) {
-  return /^[a-z0-9._-]{3,40}$/.test(login);
-}
-
 r.get('/status', wrap(async (_req, res) => {
   const u = await db.one("SELECT count(*)::int AS n FROM users WHERE role='admin'");
   res.json({ setup_needed: u.n === 0 });
@@ -25,17 +21,17 @@ r.post('/setup', limiter, wrap(async (req, res) => {
   const { login, full_name, password, lang = 'ru' } = req.body || {};
   const exists = await db.one("SELECT 1 FROM users WHERE role='admin' LIMIT 1");
   if (exists) return res.status(409).json({ error: 'already_set_up' });
-  const l = String(login || '').trim().toLowerCase();
-  if (!validLogin(l)) return res.status(400).json({ error: 'bad_login' });
-  if (!full_name || String(full_name).trim().length < 3) return res.status(400).json({ error: 'bad_name' });
-  if (String(password || '').length < 10) return res.status(400).json({ error: 'password_too_short' });
+  const v = require('../validate');
+  const l = v.login(login);
+  const name = v.fullName(full_name);
+  v.password(password, 10);
   const user = await db.tx(async (c) => {
     await c.query('LOCK TABLE users IN EXCLUSIVE MODE');
     const n = (await c.query("SELECT count(*)::int AS n FROM users WHERE role='admin'")).rows[0].n;
     if (n > 0) return null;
     return (await c.query(
       "INSERT INTO users(login,password_hash,full_name,role,lang) VALUES ($1,$2,$3,'admin',$4) RETURNING id, role, full_name, lang",
-      [l, await auth.hash(password), String(full_name).trim(), LANGS.includes(lang) ? lang : 'ru'])).rows[0];
+      [l, await auth.hash(password), name, LANGS.includes(lang) ? lang : 'ru'])).rows[0];
   });
   if (!user) return res.status(409).json({ error: 'already_set_up' });
   await db.audit(user.id, 'setup.admin_created', 'users', user.id);
@@ -54,12 +50,13 @@ r.get('/invite/:code', wrap(async (req, res) => {
 // Регистрация студента по коду группы
 r.post('/register', limiter, wrap(async (req, res) => {
   const b = req.body || {};
+  const v = require('../validate');
   const inviteCode = String(b.code || '').trim().toUpperCase();
-  const login = String(b.login || '').trim().toLowerCase();
-  const fullName = String(b.full_name || '').trim();
-  if (!validLogin(login)) return res.status(400).json({ error: 'bad_login' });
-  if (fullName.length < 3) return res.status(400).json({ error: 'bad_name' });
-  if (String(b.password || '').length < 8) return res.status(400).json({ error: 'password_too_short' });
+  const login = v.login(b.login);
+  const fullName = v.fullName(b.full_name);
+  v.password(b.password);
+  const email = v.email(b.email);
+  const phone = v.phone(b.phone);
   if (!b.consents?.participation) return res.status(400).json({ error: 'consent_required' });
   const group = await db.one('SELECT id FROM groups WHERE invite_code=$1 AND invite_open', [inviteCode]);
   if (!group) return res.status(404).json({ error: 'invite_not_found' });
@@ -67,9 +64,9 @@ r.post('/register', limiter, wrap(async (req, res) => {
   const lang = LANGS.includes(b.lang) ? b.lang : 'uz';
   const user = await db.tx(async (c) => {
     const u = (await c.query(
-      `INSERT INTO users(login,password_hash,full_name,role,lang,is_minor,email,phone)
-       VALUES ($1,$2,$3,'student',$4,$5,$6,$7) ON CONFLICT (login) DO NOTHING RETURNING id, role, full_name, lang, is_minor`,
-      [login, await auth.hash(b.password), fullName, lang, minor, b.email || null, b.phone || null])).rows[0];
+      `INSERT INTO users(login,password_hash,full_name,role,lang,is_minor,email,phone,status)
+       VALUES ($1,$2,$3,'student',$4,$5,$6,$7,'pending') ON CONFLICT (login) DO NOTHING RETURNING id, role, full_name, lang, is_minor, status`,
+      [login, await auth.hash(b.password), fullName, lang, minor, email, phone])).rows[0];
     if (!u) return null;
     await c.query('INSERT INTO pseudonyms(user_id, code) VALUES ($1,$2)', [u.id, code()]);
     await c.query('INSERT INTO group_members(group_id, user_id) VALUES ($1,$2)', [group.id, u.id]);

@@ -21,7 +21,7 @@ r.post('/groups/:id/publications', staff, wrap(async (req, res) => {
   if (topic.status !== 'approved') return res.status(409).json({ error: 'topic_not_approved' });
   const scale = await settings.getAll();
   const students = await db.many(
-    "SELECT u.id FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=$1 AND u.role='student' AND u.active", [groupId]);
+    "SELECT u.id FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=$1 AND u.role='student' AND u.active AND u.status='active'", [groupId]);
   const levels = await journal.currentLevels(students.map((s) => s.id));
   const result = await db.tx(async (c) => {
     const pub = (await c.query(

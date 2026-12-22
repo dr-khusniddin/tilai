@@ -1,7 +1,7 @@
 // Минимальный service worker: кэш оболочки приложения. API и аудио не кэшируются.
-const CACHE = 'tilai-v2';
+const CACHE = 'tilai-v3';
 const SHELL = ['/', '/css/app.css', '/js/app.js', '/js/core.js', '/js/i18n.js', '/icons/logo.svg',
-  '/js/icons.js', '/js/theme.js', '/js/views/public.js', '/js/views/dashboard.js', '/js/views/student.js', '/js/views/teacher.js', '/js/views/review.js', '/js/views/methodist.js', '/js/views/admin.js', '/js/views/research.js'];
+  '/js/icons.js', '/js/theme.js', '/js/views/public.js', '/js/views/profile.js', '/js/views/emails.js', '/js/views/dashboard.js', '/js/views/student.js', '/js/views/teacher.js', '/js/views/review.js', '/js/views/methodist.js', '/js/views/admin.js', '/js/views/research.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -378,3 +378,51 @@ audio { max-width: 100%; }
   h1 { font-size: 1.25rem; }
   .card { padding: 1rem; }
 }
+
+/* ---------- аккуратность: курсор, выделение, занятость ---------- */
+body { caret-color: transparent; cursor: default; }
+input, textarea, select, [contenteditable="true"] { caret-color: auto; cursor: text; }
+select, input[type=checkbox], input[type=radio], input[type=date], input[type=month], input[type=time] { cursor: pointer; }
+input[readonly], input:disabled { caret-color: transparent; cursor: default; }
+button, .button, .chip, .badge, .level, .side-nav, .tabs, .table thead, .stat, .brand, .pager, .seg, .scale5, .a-cell { user-select: none; -webkit-user-select: none; }
+a, button, .clickable, tr.clickable td, summary, label.check { cursor: pointer; }
+button.busy, .button.busy { position: relative; color: transparent !important; pointer-events: none; }
+button.busy::after { content: ''; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-color: var(--primary) transparent var(--primary) transparent; animation: spin .7s linear infinite; }
+button.primary.busy::after, button.danger.busy::after { border-color: #fff transparent #fff transparent; }
+@keyframes spin { to { transform: rotate(360deg); } }
+button.danger, .button.danger { background: var(--c-red); border-color: var(--c-red); color: #fff; }
+button.danger:hover { filter: brightness(.95); }
+input.invalid, select.invalid, textarea.invalid { border-color: var(--c-red); box-shadow: 0 0 0 3px var(--c-red-soft); }
+.field .err { color: var(--c-red); font-size: .8rem; }
+.num, td.num, .stat b, .metric b, .big { font-variant-numeric: tabular-nums; }
+.status-pill { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; font-weight: 700; padding: .14rem .6rem; border-radius: 999px; }
+.status-pending { background: var(--c-orange-soft); color: var(--c-orange); }
+.status-active { background: var(--c-green-soft); color: var(--c-green); }
+.status-archived { background: var(--card-soft); color: var(--muted); border: 1px solid var(--line); }
+.status-banned { background: var(--c-red-soft); color: var(--c-red); }
+.filters { display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.filters button { min-height: 34px; padding: .25rem .85rem; border-radius: 999px; }
+.filters button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.menu-pop { position: fixed; z-index: 45; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: .35rem; min-width: 220px; }
+.menu-pop button { width: 100%; justify-content: flex-start; border: none; background: none; min-height: 36px; border-radius: 8px; }
+.menu-pop button:hover { background: var(--row-hover); }
+.menu-pop button.red { color: var(--c-red); }
+.rel { position: relative; display: inline-block; }
+.pending-wrap { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.pending-wrap select, .page-head select { width: auto; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+
+/* ---------- печать отчёта ---------- */
+.report { max-width: 820px; margin: 0 auto; }
+.report h1 { text-transform: none; }
+.report table { width: 100%; border-collapse: collapse; }
+.report th, .report td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; }
+@media print {
+  .sidebar, .topbar, .no-print, .toast { display: none !important; }
+  body, .content, main { background: #fff !important; color: #000 !important; }
+  main { padding: 0 !important; }
+  .card { box-shadow: none !important; border: none !important; }
+  [data-theme="dark"] { --ink: #000; --muted: #444; --line: #ccc; --card: #fff; --bg: #fff; }
+}

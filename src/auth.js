@@ -24,8 +24,11 @@ async function loadUser(req, _res, next) {
   if (!token) return next();
   try {
     const p = jwt.verify(token, config.jwtSecret);
-    const u = await db.one('SELECT id, login, full_name, role, lang, is_minor, active FROM users WHERE id=$1', [p.uid]);
-    if (u && u.active) req.user = u;
+    const u = await db.one(
+      `SELECT id, login, full_name, role, lang, is_minor, active, status, email, phone, passport, banned_until
+         FROM users WHERE id=$1`, [p.uid]);
+    const banned = u?.banned_until && new Date(u.banned_until) > new Date();
+    if (u && u.active && u.status !== 'archived' && !banned) req.user = u;
   } catch (_) { /* истёкший токен — гость */ }
   next();
 }
@@ -44,6 +47,14 @@ function requireRole(...roles) {
 }
 
 // Защита от CSRF: изменяющие запросы обязаны идти с заголовком, который форма другого сайта не отправит
+// Пока студента не одобрили, ему доступны только вход, профиль и экран ожидания
+function pendingGuard(req, res, next) {
+  if (req.user?.status === 'pending' && !req.path.startsWith('/auth/') && !req.path.startsWith('/public/')) {
+    return res.status(403).json({ error: 'pending_approval' });
+  }
+  next();
+}
+
 function csrfGuard(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   if (req.get('X-Requested-With') !== 'tilai') return res.status(403).json({ error: 'csrf' });
@@ -53,4 +64,4 @@ function csrfGuard(req, res, next) {
 const hash = (pw) => bcrypt.hash(pw, 10);
 const check = (pw, h) => bcrypt.compare(pw, h);
 
-module.exports = { COOKIE, sign, setCookie, loadUser, requireAuth, requireRole, csrfGuard, hash, check };
+module.exports = { COOKIE, sign, setCookie, loadUser, requireAuth, requireRole, csrfGuard, pendingGuard, hash, check };

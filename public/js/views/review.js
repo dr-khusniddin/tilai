@@ -19,7 +19,7 @@ export async function queue() {
     })));
 }
 
-export async function attempt([id]) {
+export async function attempt([id], appState) {
   const d = await api(`/attempts/${id}/review`);
   const s = d.scale;
   const pts = [s.action_points.full, s.action_points.partial, s.action_points.none];
@@ -81,7 +81,8 @@ export async function attempt([id]) {
   const fbSuccess = h('textarea', { rows: 2, value: ai?.feedback?.success || '' });
   const fbNext = h('textarea', { rows: 2, value: ai?.feedback?.next_step || '' });
   const justification = h('textarea', { rows: 2, placeholder: t('justification') });
-  const needsJustification = d.status === 'under_review';
+  const regrade = d.status === 'published' && ['admin', 'methodist'].includes(appState?.me?.role);
+  const needsJustification = d.status === 'under_review' || regrade;
 
   // расшифровка
   const tr = h('textarea', { rows: 8, value: d.transcript || '', lang: 'en' });
@@ -133,6 +134,7 @@ export async function attempt([id]) {
   recompute();
   return h('div',
     h('a.link', { href: '#/review' }, '← ' + t('nav_review')),
+    regrade ? h('p.notice', t('regrade_note')) : null,
     h('div.review-grid',
       h('div', contextCard, transcriptCard, prev),
       h('div', aiCard,
@@ -140,5 +142,5 @@ export async function attempt([id]) {
           d.variant.criteria.length ? [h('h3', t('level_criteria') + ' · ' + d.level), critBox] : null,
           h('h3', t('feedback_for_student')), h('label.field', h('span.label', t('your_success')), fbSuccess), h('label.field', h('span.label', t('next_step')), fbNext),
           needsJustification ? h('label.field', h('span.label', t('justification')), justification) : null,
-          h('div.row.between.sticky', h('span', t('total') + ': ', totalEl, d.pub_kind === 'minimum' ? '' : ' / 100'), submit)))));
+          h('div.row.between.sticky', h('span', t('total') + ': ', totalEl, d.pub_kind === 'minimum' ? '' : ' / 100'), d.status === 'published' && !regrade ? h('span', statusBadge('published')) : submit)))));
 }

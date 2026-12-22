@@ -80,7 +80,7 @@ r.get('/groups/:id/attendance', staff, wrap(async (req, res) => {
     if (weekdays.has(wd)) days.add(date.toISOString().slice(0, 10));
   }
   const students = await db.many(
-    "SELECT u.id, u.full_name FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=$1 AND u.role='student' ORDER BY u.full_name", [req.params.id]);
+    "SELECT u.id, u.full_name FROM group_members gm JOIN users u ON u.id=gm.user_id WHERE gm.group_id=$1 AND u.role='student' AND u.status='active' ORDER BY u.full_name", [req.params.id]);
   res.json({ month: `${y}-${String(mo).padStart(2, '0')}`, days: [...days].sort(), students, marks });
 }));
 
@@ -129,7 +129,8 @@ r.get('/dashboard', auth.requireAuth, wrap(async (req, res) => {
     const ids = await teacherGroupIds(u);
     const stats = await db.one(
       `SELECT (SELECT count(*)::int FROM groups WHERE id = ANY($1)) AS groups,
-              (SELECT count(DISTINCT gm.user_id)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id = ANY($1) AND s.role='student') AS students,
+              (SELECT count(DISTINCT gm.user_id)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id = ANY($1) AND s.role='student' AND s.status='active') AS students,
+              (SELECT count(DISTINCT gm.user_id)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id = ANY($1) AND s.status='pending') AS pending,
               (SELECT count(*)::int FROM attempts a JOIN assignments asg ON asg.id=a.assignment_id JOIN publications p ON p.id=asg.publication_id
                  WHERE p.group_id = ANY($1) AND a.mode='check' AND a.status IN ('submitted','ai_ready','not_observed')) AS to_review,
               (SELECT count(*)::int FROM review_queue q WHERE q.reviewer_id=$2 AND NOT q.done) AS assigned,
@@ -145,7 +146,7 @@ r.get('/dashboard', auth.requireAuth, wrap(async (req, res) => {
          JOIN groups g ON g.id=p.group_id JOIN topics t ON t.id=p.topic_id LEFT JOIN pseudonyms ps ON ps.user_id=asg.student_id
         WHERE p.group_id = ANY($1) AND a.mode='check' AND a.status <> 'draft' ORDER BY a.submitted_at DESC NULLS LAST LIMIT 8`, [ids]);
     const extra = STAFF.includes(u.role) ? await db.one(
-      `SELECT (SELECT count(*)::int FROM users WHERE active) AS users,
+      `SELECT (SELECT count(*)::int FROM users WHERE status='active') AS users,
               (SELECT count(*)::int FROM users WHERE role='teacher' AND active) AS teachers,
               (SELECT count(*)::int FROM topics) AS topics,
               (SELECT count(*)::int FROM topics WHERE status='draft') AS draft_topics`) : {};

@@ -1,4 +1,4 @@
-import { api, h, toast, errMsg, navigate, field, linesToArray, pageHead } from '../core.js';
+import { api, h, toast, errMsg, navigate, field, linesToArray, pageHead, confirmModal } from '../core.js';
 import { icon } from '../icons.js';
 import { t, L } from '../i18n.js';
 
@@ -67,7 +67,12 @@ export async function topic([id], state) {
     canEdit ? h('div.row', h('button.primary', { onclick: saveTopic }, t('save')),
       tp ? h('button', { onclick: async () => {
         try { await api(`/topics/${id}/approve`, { method: 'POST' }); toast(t('approved')); navigate('#/topic/' + id); } catch (e) { toast(errMsg(e), 'err'); }
-      } }, t('approve')) : null) : null);
+      } }, t('approve')) : null,
+      tp ? h('button.danger', { onclick: async () => {
+        const ok = await confirmModal(t('delete_topic'), L(tp.title), { danger: true, confirmLabel: t('delete_forever') });
+        if (!ok) return;
+        try { await api('/topics/' + id, { method: 'DELETE' }); toast(t('deleted_msg')); navigate('#/topics'); } catch (e) { toast(errMsg(e), 'err'); }
+      } }, t('delete_topic')) : null) : null);
 
   if (isNew) return head;
 

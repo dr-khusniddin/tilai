@@ -173,6 +173,10 @@ async function saveReview(attemptId, reviewer, body, { random = Math.random } = 
     if (!body.comment) throw httpError(400, 'justification_required');
   } else if (['submitted', 'ai_ready', 'not_observed'].includes(attempt.status)) {
     kind = 'first';
+  } else if (attempt.status === 'published' && ['admin', 'methodist'].includes(reviewer.role)) {
+    // администратор или методист исправляет уже опубликованную оценку — только с обоснованием
+    kind = 'resolution';
+    if (!body.comment) throw httpError(400, 'justification_required');
   } else {
     throw httpError(409, 'not_reviewable');
   }

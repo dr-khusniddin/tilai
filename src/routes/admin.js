@@ -15,28 +15,44 @@ function tempPassword() {
   return crypto.randomBytes(6).toString('base64url');
 }
 
-// ---------- пользователи (администратор) ----------
+// ---------- пользователи ----------
 r.get('/users', auth.requireRole('admin', 'methodist', 'teacher'), wrap(async (req, res) => {
-  const role = req.query.role;
+  const role = req.query.role || null;
+  const status = req.query.status || null;
   const rows = await db.many(
-    `SELECT u.id, u.login, u.full_name, u.role, u.lang, u.is_minor, u.active, u.created_at
-       FROM users u WHERE ($1::text IS NULL OR u.role=$1) ORDER BY u.role, u.full_name`, [role || null]);
-  // преподаватель видит только студентов и коллег без логинов администраторов
-  if (req.user.role === 'teacher') return res.json(rows.filter((u) => ['student', 'teacher'].includes(u.role)).map(({ login, ...u }) => u));
+    `SELECT u.id, u.login, u.full_name, u.role, u.lang, u.is_minor, u.active, u.status, u.email, u.phone, u.passport,
+            u.banned_until, u.ban_reason, u.created_at, u.last_login_at, u.approved_at,
+            (SELECT string_agg(g.name, ', ' ORDER BY g.name) FROM group_members gm JOIN groups g ON g.id=gm.group_id WHERE gm.user_id=u.id) AS groups
+       FROM users u WHERE ($1::text IS NULL OR u.role=$1) AND ($2::text IS NULL OR u.status=$2)
+      ORDER BY (u.status='pending') DESC, u.role, u.full_name`, [role, status]);
+  if (req.user.role === 'teacher') {
+    return res.json(rows.filter((u) => ['student', 'teacher'].includes(u.role) && u.status === 'active')
+      .map(({ login, passport, phone, email, ban_reason, banned_until, ...u }) => u));
+  }
+  if (req.user.role === 'methodist') return res.json(rows.map(({ passport, ...u }) => u));
   res.json(rows);
 }));
 
-async function createUser({ login, full_name, role, lang = 'uz', is_minor = false, password }) {
-  login = String(login || '').trim().toLowerCase();
-  if (!/^[a-z0-9._-]{3,40}$/.test(login)) throw Object.assign(new Error('bad_login'), { status: 400 });
-  if (!full_name || !ROLES.includes(role)) throw Object.assign(new Error('bad_user'), { status: 400 });
-  const pw = password || tempPassword();
-  const u = await db.one(
-    'INSERT INTO users(login,password_hash,full_name,role,lang,is_minor) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (login) DO NOTHING RETURNING id, login, full_name, role',
-    [login, await auth.hash(pw), full_name.trim(), role, lang, !!is_minor]);
+async function createUser(b) {
+  const v = require('../validate');
+  const login = v.login(b.login);
+  const fullName = v.fullName(b.full_name);
+  if (!ROLES.includes(b.role)) throw Object.assign(new Error('bad_role'), { status: 400 });
+  const pw = b.password ? v.password(b.password) : tempPassword();
+  let u;
+  try {
+    u = await db.one(
+      `INSERT INTO users(login,password_hash,full_name,role,lang,is_minor,email,phone,passport)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (login) DO NOTHING RETURNING id, login, full_name, role`,
+      [login, await auth.hash(pw), fullName, b.role, ['uz', 'ru', 'en'].includes(b.lang) ? b.lang : 'uz', !!b.is_minor,
+        v.email(b.email), v.phone(b.phone), v.passport(b.passport)]);
+  } catch (e) {
+    if (e.code === '23505') throw Object.assign(new Error('passport_taken'), { status: 409 });
+    throw e;
+  }
   if (!u) throw Object.assign(new Error('login_taken'), { status: 409 });
-  if (role === 'student') await db.query('INSERT INTO pseudonyms(user_id, code) VALUES ($1,$2)', [u.id, code()]);
-  return { ...u, temp_password: pw };
+  if (b.role === 'student') await db.query('INSERT INTO pseudonyms(user_id, code) VALUES ($1,$2)', [u.id, code()]);
+  return { ...u, temp_password: b.password ? undefined : pw };
 }
 
 r.post('/users', auth.requireRole('admin'), wrap(async (req, res) => {
@@ -69,17 +85,38 @@ r.post('/users/import', auth.requireRole('admin'), express.text({ limit: '1mb', 
   res.json(out);
 }));
 
+// Полная правка пользователя администратором
 r.patch('/users/:id', auth.requireRole('admin'), wrap(async (req, res) => {
-  const { full_name, role, active, is_minor, lang } = req.body || {};
-  if (role && !ROLES.includes(role)) return res.status(400).json({ error: 'bad_role' });
-  const u = await db.one(
-    `UPDATE users SET full_name=COALESCE($2,full_name), role=COALESCE($3,role), active=COALESCE($4,active),
-            is_minor=COALESCE($5,is_minor), lang=COALESCE($6,lang) WHERE id=$1 RETURNING id, login, full_name, role, active, is_minor, lang`,
-    [req.params.id, full_name ?? null, role ?? null, active ?? null, is_minor ?? null, lang ?? null]);
-  if (!u) return res.status(404).json({ error: 'not_found' });
-  if (u.role === 'student') await db.query('INSERT INTO pseudonyms(user_id, code) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.id, code()]);
-  await db.audit(req.user.id, 'user.update', 'users', u.id, req.body);
-  res.json(u);
+  const v = require('../validate');
+  const b = req.body || {};
+  const target = await db.one('SELECT * FROM users WHERE id=$1', [req.params.id]);
+  if (!target) return res.status(404).json({ error: 'not_found' });
+  const upd = {};
+  if ('full_name' in b) upd.full_name = v.fullName(b.full_name);
+  if ('login' in b) upd.login = v.login(b.login);
+  if ('role' in b) { if (!ROLES.includes(b.role)) return res.status(400).json({ error: 'bad_role' }); upd.role = b.role; }
+  if ('email' in b) upd.email = v.email(b.email);
+  if ('phone' in b) upd.phone = v.phone(b.phone);
+  if ('passport' in b) upd.passport = v.passport(b.passport);
+  if ('lang' in b && ['uz', 'ru', 'en'].includes(b.lang)) upd.lang = b.lang;
+  if ('is_minor' in b) upd.is_minor = !!b.is_minor;
+  if (b.password) upd.password_hash = await auth.hash(v.password(b.password));
+  if (target.role === 'admin' && upd.role && upd.role !== 'admin') {
+    const n = await db.one("SELECT count(*)::int AS n FROM users WHERE role='admin' AND status='active' AND id<>$1", [target.id]);
+    if (!n.n) return res.status(409).json({ error: 'last_admin' });
+  }
+  const keys = Object.keys(upd);
+  if (keys.length) {
+    try {
+      await db.query(`UPDATE users SET ${keys.map((k, i) => `${k}=$${i + 2}`).join(', ')} WHERE id=$1`, [target.id, ...keys.map((k) => upd[k])]);
+    } catch (e) {
+      if (e.code === '23505') return res.status(409).json({ error: e.constraint === 'users_passport_uq' ? 'passport_taken' : 'login_taken' });
+      throw e;
+    }
+  }
+  if ((upd.role || target.role) === 'student') await db.query('INSERT INTO pseudonyms(user_id, code) VALUES ($1,$2) ON CONFLICT DO NOTHING', [target.id, code()]);
+  await db.audit(req.user.id, 'user.update', 'users', target.id, { fields: keys.map((k) => (k === 'password_hash' ? 'password' : k)) });
+  res.json({ ok: true });
 }));
 
 r.post('/users/:id/reset-password', auth.requireRole('admin'), wrap(async (req, res) => {
@@ -114,7 +151,8 @@ r.get('/groups', auth.requireRole('admin', 'methodist', 'teacher'), wrap(async (
   const ids = await teacherGroupIds(req.user);
   res.json(await db.many(
     `SELECT g.*, c.title AS course_title, u.full_name AS teacher_name,
-            (SELECT count(*)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id=g.id AND s.role='student') AS students
+            (SELECT count(*)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id=g.id AND s.role='student' AND s.status='active') AS students,
+            (SELECT count(*)::int FROM group_members gm JOIN users s ON s.id=gm.user_id WHERE gm.group_id=g.id AND s.status='pending') AS pending
        FROM groups g JOIN courses c ON c.id=g.course_id LEFT JOIN users u ON u.id=g.teacher_id
       WHERE g.id = ANY($1) ORDER BY g.name`, [ids]));
 }));
@@ -144,10 +182,10 @@ r.patch('/groups/:id', auth.requireRole('admin', 'methodist'), wrap(async (req, 
 r.get('/groups/:id/members', auth.requireRole('admin', 'methodist', 'teacher'), wrap(async (req, res) => {
   if (!(await canManageGroup(req.user, req.params.id))) return res.status(403).json({ error: 'forbidden' });
   const members = await db.many(
-    `SELECT u.id, u.full_name, u.role, u.is_minor, ps.code,
+    `SELECT u.id, u.full_name, u.role, u.is_minor, u.status, u.email, ps.code,
             (SELECT json_object_agg(kind, granted) FROM consents c WHERE c.user_id=u.id) AS consents
        FROM group_members gm JOIN users u ON u.id=gm.user_id LEFT JOIN pseudonyms ps ON ps.user_id=u.id
-      WHERE gm.group_id=$1 ORDER BY u.full_name`, [req.params.id]);
+      WHERE gm.group_id=$1 AND u.status<>'archived' ORDER BY (u.status='pending') DESC, u.full_name`, [req.params.id]);
   const levels = await journal.currentLevels(members.map((m) => m.id));
   res.json(members.map((m) => ({ ...m, levels: levels[m.id] || {} })));
 }));

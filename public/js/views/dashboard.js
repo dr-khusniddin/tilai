@@ -40,6 +40,7 @@ export async function home(_p, state) {
     h('div.stats',
       stat('groups', 'purple', s.groups, t('stat_groups'), '#/groups'),
       stat('users', 'teal', s.students, t('stat_students'), '#/groups'),
+      s.pending ? stat('users', 'orange', s.pending, t('pending_list'), d.role === 'admin' ? '#/users?f=pending' : '#/groups') : null,
       stat('review', 'orange', s.to_review, t('stat_to_review'), '#/review'),
       stat('flag', 'pink', s.assigned, t('stat_assigned'), '#/review'),
       stat('tasks', 'green', s.publications, t('stat_publications')),

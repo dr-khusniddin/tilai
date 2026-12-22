@@ -2,6 +2,8 @@
 // Рабочий запуск без демо: первый администратор → группа с кодом → регистрация студента → расписание и посещаемость.
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tilai:tilai@localhost:5432/tilai_test';
 process.env.AI_MOCK = '1';
+process.env.MAIL_MOCK = '1';
+const mail = require('../src/services/mail');
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -54,11 +56,15 @@ test('регистрация по коду: неверный код, занят�
   const s = request.agent(app);
   const noConsent = await s.post('/api/public/register').set(H).send({ code, full_name: 'Aziz Karimov', login: 'aziz', password: 'secret123', adult: true, consents: {} });
   assert.strictEqual(noConsent.body.error, 'consent_required');
-  const ok = await s.post('/api/public/register').set(H).send({ code, full_name: 'Aziz Karimov', login: 'aziz', password: 'secret123', adult: true, lang: 'en',
+  const badPhone = await s.post('/api/public/register').set(H).send({ code, full_name: 'Aziz Karimov', login: 'aziz', password: 'secret123', adult: true, phone: '12345', consents: { participation: true } });
+  assert.strictEqual(badPhone.body.error, 'bad_phone');
+  const ok = await s.post('/api/public/register').set(H).send({ code, full_name: 'aziz  karimov', login: 'Aziz', password: 'secret123', adult: true, lang: 'en', email: 'Aziz@Example.com', phone: '+998 (90) 123-45-67',
     consents: { participation: true, recording: true, research: false } });
   assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
   const me = (await s.get('/api/auth/me')).body;
   assert.strictEqual(me.role, 'student');
+  assert.strictEqual(me.status, 'pending');
+  assert.strictEqual((await s.get('/api/dashboard')).body.error, 'pending_approval');
   assert.strictEqual(me.lang, 'en');
   assert.deepStrictEqual(me.consents, { participation: true, recording: true, research: false });
   const dup = await request(app).post('/api/public/register').set(H).send({ code, full_name: 'Other', login: 'aziz', password: 'secret123', adult: true, consents: { participation: true } });
@@ -69,6 +75,19 @@ test('регистрация по коду: неверный код, занят�
   const mm = (await minor.get('/api/auth/me')).body;
   assert.strictEqual(mm.is_minor, true);
   assert.deepStrictEqual(mm.consents, {});
+});
+
+test('преподаватель видит заявку и одобряет; студенту приходит письмо', async () => {
+  const pending = (await teacher.get('/api/pending')).body;
+  assert.strictEqual(pending.length, 2);
+  const aziz = pending.find((p) => p.full_name === 'Aziz Karimov');
+  assert.ok(aziz, 'ФИО приведено к виду «Aziz Karimov»');
+  assert.strictEqual(aziz.phone, '+998901234567');
+  const r = await teacher.post(`/api/users/${aziz.id}/approve`).set(H).send({});
+  assert.strictEqual(r.body.emailed, true);
+  assert.strictEqual(mail.sent.at(-1).to, 'aziz@example.com');
+  const kichik = pending.find((p) => p.full_name === 'Kichik Talaba');
+  await teacher.post(`/api/users/${kichik.id}/approve`).set(H).send({});
 });
 
 test('закрытая регистрация не принимает новых студентов', async () => {
@@ -107,4 +126,56 @@ test('панели ролей', async () => {
   const sd = (await s.get('/api/dashboard')).body;
   assert.strictEqual(sd.groups[0].name, 'TTA-101');
   assert.strictEqual(sd.schedule[0].room, '204');
+});
+
+test('профиль: телефон и паспорт проверяются и приводятся к виду', async () => {
+  const s = request.agent(app);
+  await s.post('/api/auth/login').set(H).send({ login: 'aziz', password: 'secret123' });
+  assert.strictEqual((await s.patch('/api/auth/profile').set(H).send({ passport: 'A1234567' })).body.error, 'bad_passport');
+  const ok = await s.patch('/api/auth/profile').set(H).send({ passport: 'aa 1234567', phone: '901112233' });
+  assert.strictEqual(ok.body.passport, 'AA1234567');
+  assert.strictEqual(ok.body.phone, '+998901112233');
+  const rep = (await s.get('/api/my/report')).body;
+  assert.strictEqual(rep.me.passport, 'AA1234567');
+});
+
+test('администратор: чёрный список до даты, архив, полное удаление с подтверждением', async () => {
+  const users = (await admin.get('/api/users')).body;
+  const aziz = users.find((u) => u.login === 'aziz');
+  const past = await admin.post(`/api/users/${aziz.id}/ban`).set(H).send({ until: '2020-01-01' });
+  assert.strictEqual(past.body.error, 'bad_ban_date');
+  await admin.post(`/api/users/${aziz.id}/ban`).set(H).send({ until: '2099-01-01', reason: 'Spam' });
+  const blocked = await request(app).post('/api/auth/login').set(H).send({ login: 'aziz', password: 'secret123' });
+  assert.strictEqual(blocked.body.error, 'account_banned');
+  assert.strictEqual(blocked.body.details.reason, 'Spam');
+  await admin.post(`/api/users/${aziz.id}/unban`).set(H).send({});
+  assert.strictEqual((await request(app).post('/api/auth/login').set(H).send({ login: 'aziz', password: 'secret123' })).status, 200);
+  await admin.post(`/api/users/${aziz.id}/archive`).set(H).send({});
+  assert.strictEqual((await request(app).post('/api/auth/login').set(H).send({ login: 'aziz', password: 'secret123' })).body.error, 'account_archived');
+  await admin.post(`/api/users/${aziz.id}/restore`).set(H).send({});
+  // правка всех полей
+  const upd = await admin.patch(`/api/users/${aziz.id}`).set(H).send({ full_name: 'Aziz Karimov', email: 'new@mail.uz', password: 'newsecret1' });
+  assert.strictEqual(upd.status, 200);
+  assert.strictEqual((await request(app).post('/api/auth/login').set(H).send({ login: 'aziz', password: 'newsecret1' })).status, 200);
+  // удаление: без верного подтверждения нельзя
+  assert.strictEqual((await admin.delete(`/api/users/${aziz.id}`).set(H).send({ confirm: 'wrong' })).body.error, 'confirm_mismatch');
+  assert.strictEqual((await admin.delete(`/api/users/${aziz.id}`).set(H).send({ confirm: 'aziz' })).status, 200);
+  assert.ok(!(await admin.get('/api/users')).body.some((u) => u.login === 'aziz'));
+  // последнего администратора нельзя архивировать/понизить
+  const me = (await admin.get('/api/auth/me')).body;
+  assert.strictEqual((await admin.patch(`/api/users/${me.id}`).set(H).send({ role: 'teacher' })).body.error, 'last_admin');
+  // удаление преподавателя не ломается из-за его действий (публикации, отметки)
+  const t = (await admin.get('/api/users')).body.find((u) => u.login === 'ustoz');
+  assert.strictEqual((await admin.delete(`/api/users/${t.id}`).set(H).send({ confirm: 'ustoz' })).status, 200);
+});
+
+test('письмо всей группе: без email — пропускается', async () => {
+  const g = (await admin.get('/api/groups')).body[0];
+  const before = mail.sent.length;
+  const r = await admin.post('/api/emails').set(H).send({ to: { group_id: g.id }, subject: 'Dars', body: 'Salom, {name}!' });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.strictEqual(r.body.skipped, 1); // у несовершеннолетнего нет email
+  assert.strictEqual(mail.sent.length, before);
+  const hist = (await admin.get('/api/emails')).body;
+  assert.strictEqual(hist[0].subject, 'Dars');
 });
