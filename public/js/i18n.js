@@ -1,0 +1,156 @@
+// Интерфейс: узбекский (латиница) и русский. Учебные диалоги — на английском.
+const dict = {
+  uz: {
+    app_tagline: "Har kimga o'z yo'li",
+    login: 'Kirish', login_name: 'Login', password: 'Parol', logout: 'Chiqish', change_password: "Parolni o'zgartirish",
+    bad_credentials: "Login yoki parol noto'g'ri", save: 'Saqlash', cancel: 'Bekor qilish', back: 'Orqaga', close: 'Yopish',
+    loading: 'Yuklanmoqda…', error: 'Xatolik', saved: 'Saqlandi', yes: 'Ha', no: "Yo'q", none: "Yo'q", optional: 'ixtiyoriy', skip: "O'tkazib yuborish",
+    nav_tasks: 'Vazifalar', nav_progress: 'Mening rivojim', nav_partner: 'Sherik', nav_groups: 'Guruhlar', nav_review: 'Tekshirish',
+    nav_topics: 'Mavzular', nav_settings: 'Sozlamalar', nav_users: 'Foydalanuvchilar', nav_research: 'Tadqiqot', nav_audit: 'Jurnal (audit)',
+    role_admin: 'Administrator', role_methodist: 'Metodist', role_teacher: "O'qituvchi", role_student: 'Talaba', role_researcher: 'Tadqiqotchi',
+    skill_listening: 'Tinglash', skill_dialogue: "Og'zaki muloqot", skill_explanation: "Og'zaki tushuntirish", skill_reading: "O'qish", skill_writing: 'Yozish',
+    level_pending: 'Aniqlanmoqda',
+    // студент
+    no_tasks: "Hozircha vazifalar yo'q.", due: 'Muddat', level: 'Daraja', attempts_left: 'Qolgan sinov urinishlari', best: 'Eng yaxshi natija',
+    kind_lesson: 'Dars', kind_minimum: 'Umumiy minimum',
+    goal: 'Maqsad', you_get_points_for: 'Ball nima uchun beriladi', allowed_supports: 'Ruxsat etilgan tayanchlar', example: 'Namuna',
+    practice: 'Mashq qilish', go_check: "Tekshiruvga o'tish", practice_note: "Mashq baho bermaydi. Xohlagancha takrorlang — o'qituvchi buni ko'rmaydi.",
+    before_check: 'Tekshiruvdan oldin', who_sees: "Javobingizni faqat tayinlangan tekshiruvchi ko'radi. Tekshiruvda ismingiz o'rniga kod ko'rsatiladi.",
+    attempts_info: "Sinov urinishlari: {used}/{max}. Jurnalga eng yaxshi natija tushadi.", start_check: 'Tekshiruvni boshlash',
+    self_pre: "Boshlashdan oldin: o'zingizni qanday his qilyapsiz?", self_post: 'Javobdan keyin: qanday bo‘ldi?',
+    calm: 'Xotirjamlik', confidence: 'Ishonch', others_effect: 'Atrofdagilar xalaqit berdimi?', others_scale: '1 — umuman yo‘q, 5 — juda',
+    scale_low: 'past', scale_high: 'yuqori', self_note: "Bu so'rovnoma baholanmaydi va faqat tadqiqot uchun kodlangan holda saqlanadi.",
+    record: 'Yozib olish', stop: "To'xtatish", re_record: 'Qayta yozish', recording: 'Yozilmoqda…', audio_ready: 'Audio tayyor',
+    or_type: 'Yoki javobni matn bilan yozing (inglizcha)', answer_ph: 'Your answer in English…', submit: 'Yuborish',
+    need_hint: 'Namuna kerak', show_supports: "Tayanchni ko'rsatish", pause: 'Pauza', continue_later: 'Keyinroq davom etish',
+    no_mic: "Mikrofon mavjud emas. Javobni matn bilan yozing yoki o'qituvchidan yuzma-yuz tekshiruv so'rang.",
+    no_recording_consent: "Ovoz yozishga rozilik berilmagan — javobni matn bilan yozing yoki yuzma-yuz tekshiruv so'rang.",
+    submitted: "Javob yuborildi. Natija tekshirilgandan so'ng chiqadi.", practice_wait: 'Izoh tayyorlanmoqda…',
+    your_success: 'Yutug‘ingiz', next_step: 'Keyingi qadam', see_details: 'Batafsil ko‘rish', score: 'Ball', mark: 'Baho',
+    status_draft: 'Qoralama', status_submitted: 'Tekshirishda', status_ai_ready: 'Tekshirishda', status_second_review: 'Tekshirishda',
+    status_under_review: "Qayta ko'rib chiqilmoqda", status_not_observed: 'Kuzatib bo‘lmadi', status_published: 'Tayyor', status_not_started: 'Boshlanmagan',
+    dispute: 'E’tiroz bildirish', dispute_ph: 'Nima uchun bu mezon bo‘yicha rozi emassiz?', dispute_sent: "E'tiroz yuborildi. Metodist ko'rib chiqadi.",
+    try_again: 'Yana urinish', my_attempts: 'Urinishlarim', finish_today: 'Bugunga yakunlash',
+    my_levels: "Ko'nikmalar bo'yicha darajalarim", potential_title: "O'z darajamdagi rivojim",
+    within_level: "O'z darajasidagi natija", readiness_next: 'Keyingi darajaga tayyorlik', growth: "O'sish sur'ati", per_work: 'ball / ish',
+    works: 'ishlar', minimum_title: 'Umumiy minimum',
+    min_not_configured: 'Minimum sozlanmagan', min_no_data: "Ma'lumot yo'q", min_done: 'Bajarildi', min_recheck: 'Qayta tekshiruv kerak',
+    partner_title: 'Siz sherik (bemor) rolidasiz', partner_note: "Kartadagi faktlarni faqat savolga javoban ayting.", no_partner: "Sherik sifatidagi vazifalar yo'q.",
+    consent_title: 'Rozilik', consent_participation: 'Platformada o‘qishga roziman', consent_recording: 'Ovozimni yozib olishga roziman',
+    consent_research: "Ma'lumotlarim kodlangan holda tadqiqotda ishlatilishiga roziman", consent_needed: 'Davom etish uchun ishtirokka rozilik kerak.',
+    // преподаватель
+    students: 'Talabalar', journal: 'Jurnal', publications: 'Nashrlar', publish: 'Nashr qilish', topic: 'Mavzu', kind: 'Turi',
+    publish_done: '{n} ta talabaga vazifa berildi.', skipped: "O'tkazib yuborildi (daraja aniqlanmagan): {n}", partner: 'Sherik',
+    set_levels: 'Darajalarni belgilash', consents: 'Roziliklar', code: 'Kod', research_arm: 'Tadqiqot guruhi',
+    arm_none: '—', arm_experimental: 'Tajriba', arm_control: 'Nazorat',
+    queue_empty: "Tekshirish uchun ishlar yo'q.", queue_second: 'Ikkinchi mustaqil tekshiruv', queue_resolution: 'Metodist qarori', queue_dispute: "Talaba e'tirozi",
+    transcript: 'Javob matni (transkripsiya)', transcript_missing: "Transkripsiya yo'q. Audioni tinglab, matnni kiriting.", save_transcript: 'Matnni saqlash',
+    ai_suggest: 'AI taklifi', ai_run: 'AI taklifini olish', ai_off: "AI ulanmagan — ballarni o'zingiz qo'ying.", ai_note: "AI faqat taklif qiladi. Yakuniy ballni siz qo'yasiz.",
+    evidence: 'Dalil', common_actions: 'Umumiy harakatlar', level_criteria: 'Daraja mezonlari', not_observed: 'Kuzatib bo‘lmadi',
+    comment_required: 'Ball pasaytirilganda javobdan parcha yoki izoh kiriting', comment: 'Izoh', justification: 'Asoslash (majburiy)',
+    feedback_for_student: 'Talabaga izoh', total: 'Jami', facts: 'Faktlar', partner_card: 'Sherik kartasi', confirm_review: 'Tasdiqlash va nashr qilish',
+    review_saved_published: 'Nashr qilindi', review_saved_second: 'Ikkinchi tekshiruvga yuborildi', review_saved_under: 'Metodist qaroriga yuborildi', review_saved_not_observed: 'Saqlandi: fragmentni yakunlash kerak',
+    readiness: 'Keyingi darajaga tayyorlik (soya baho)', previous_reviews: 'Avvalgi baholar', student_dispute: "Talaba e'tirozi",
+    // методист / админ
+    topics_title: 'Mavzular banki', approve: 'Tasdiqlash', approved: 'Tasdiqlangan', draft: 'Qoralama', variants: 'Variantlar',
+    instruction: 'Ko‘rsatma', supports_lines: 'Tayanchlar (har biri yangi qatorda)', facts_lines: 'Faktlar (har biri yangi qatorda)',
+    new_topic: 'Yangi mavzu', title_uz: 'Nomi (uz)', title_ru: 'Nomi (ru)', skill: "Ko'nikma", actions_editor: 'Umumiy harakatlar',
+    settings_title: 'Sozlanadigan parametrlar', settings_note: "O'zgarishlar faqat yangi nashrlarga taalluqli. Eski baholar qayta hisoblanmaydi.",
+    min_thresholds: "Umumiy minimum chegaralari (har bir harakat uchun minimal ball)",
+    users_title: 'Foydalanuvchilar', new_user: 'Yangi foydalanuvchi', full_name: 'F.I.Sh.', role: 'Rol', import_csv: 'CSV import',
+    import_hint: 'Format: login;F.I.Sh.;rol;guruh — har bir qatorda bitta', temp_password: 'Vaqtinchalik parol', reset_password: 'Parolni tiklash',
+    minor: 'Voyaga yetmagan', parent_consent: 'Ota-ona roziligi', active: 'Faol', groups_title: 'Guruhlar', new_group: 'Yangi guruh',
+    name: 'Nomi', course: 'Kurs', teacher: "O'qituvchi", add_members: "A'zo qo'shish", pseudonyms: 'Kodlar jadvali',
+    set_points: "Umumiy harakat uchun ball (to'liq / qisman / yo'q)", set_mult: 'Daraja mezonlari koeffitsienti', set_marks: 'Baho chegaralari «5» / «4» / «3»',
+    set_transition: "Keyingi daraja sinovi: ishlar soni / minimal ball", set_trial: "Keyingi daraja sinovidan o'tish chegarasi", set_attempts: 'Sinov urinishlari soni',
+    set_double: 'Ikki marta tekshirish ulushi, %', set_discrepancy: 'Tekshiruvchilar orasidagi ruxsat etilgan farq', set_survey: "So'rovnoma xulosasi uchun minimal javoblar", set_retention: 'Audio saqlash muddati (kun)',
+    research_title: 'Tadqiqot ma’lumotlari', research_note: "Faqat kodlar, faqat roziligi bor talabalar.",
+    export_scores: 'Baholar (uzun format)', export_ai: 'AI va inson bahosi', export_self: 'O‘z-o‘zini baholash', export_practice: 'Mashqlar soni',
+  },
+  ru: {
+    app_tagline: 'У каждого свой путь',
+    login: 'Войти', login_name: 'Логин', password: 'Пароль', logout: 'Выйти', change_password: 'Сменить пароль',
+    bad_credentials: 'Неверный логин или пароль', save: 'Сохранить', cancel: 'Отмена', back: 'Назад', close: 'Закрыть',
+    loading: 'Загрузка…', error: 'Ошибка', saved: 'Сохранено', yes: 'Да', no: 'Нет', none: 'Нет', optional: 'необязательно', skip: 'Пропустить',
+    nav_tasks: 'Задания', nav_progress: 'Мой прогресс', nav_partner: 'Партнёр', nav_groups: 'Группы', nav_review: 'Проверка',
+    nav_topics: 'Темы', nav_settings: 'Настройки', nav_users: 'Пользователи', nav_research: 'Исследование', nav_audit: 'Журнал действий',
+    role_admin: 'Администратор', role_methodist: 'Методист', role_teacher: 'Преподаватель', role_student: 'Студент', role_researcher: 'Исследователь',
+    skill_listening: 'Аудирование', skill_dialogue: 'Устный диалог', skill_explanation: 'Устное объяснение', skill_reading: 'Чтение', skill_writing: 'Письмо',
+    level_pending: 'Уточняется',
+    no_tasks: 'Заданий пока нет.', due: 'Срок', level: 'Уровень', attempts_left: 'Осталось зачётных попыток', best: 'Лучший результат',
+    kind_lesson: 'Занятие', kind_minimum: 'Общий минимум',
+    goal: 'Цель', you_get_points_for: 'За что начисляются баллы', allowed_supports: 'Разрешённые опоры', example: 'Пример',
+    practice: 'Потренироваться', go_check: 'Перейти к проверке', practice_note: 'Практика не даёт отметку. Повторяйте сколько угодно — преподаватель этого не видит.',
+    before_check: 'Перед проверкой', who_sees: 'Ваш ответ увидит только назначенный проверяющий. При проверке вместо имени показывается код.',
+    attempts_info: 'Зачётные попытки: {used}/{max}. В журнал идёт лучший результат.', start_check: 'Начать проверку',
+    self_pre: 'Перед началом: как вы себя чувствуете?', self_post: 'После ответа: как прошло?',
+    calm: 'Спокойствие', confidence: 'Уверенность', others_effect: 'Мешали ли окружающие?', others_scale: '1 — совсем нет, 5 — очень',
+    scale_low: 'низко', scale_high: 'высоко', self_note: 'Этот опрос не оценивается и сохраняется только под кодом для исследования.',
+    record: 'Записать', stop: 'Остановить', re_record: 'Перезаписать', recording: 'Идёт запись…', audio_ready: 'Аудио готово',
+    or_type: 'Или напишите ответ текстом (на английском)', answer_ph: 'Your answer in English…', submit: 'Отправить',
+    need_hint: 'Нужен пример', show_supports: 'Показать опору', pause: 'Пауза', continue_later: 'Продолжить позже',
+    no_mic: 'Микрофон недоступен. Напишите ответ текстом или запросите очную проверку у преподавателя.',
+    no_recording_consent: 'Согласие на запись голоса не дано — напишите ответ текстом или запросите очную проверку.',
+    submitted: 'Ответ отправлен. Результат появится после проверки.', practice_wait: 'Готовим комментарий…',
+    your_success: 'Ваш успех', next_step: 'Следующий шаг', see_details: 'Посмотреть подробнее', score: 'Балл', mark: 'Отметка',
+    status_draft: 'Черновик', status_submitted: 'На проверке', status_ai_ready: 'На проверке', status_second_review: 'На проверке',
+    status_under_review: 'На пересмотре', status_not_observed: 'Не удалось наблюдать', status_published: 'Готово', status_not_started: 'Не начато',
+    dispute: 'Оспорить', dispute_ph: 'Почему вы не согласны с оценкой по этому пункту?', dispute_sent: 'Возражение отправлено. Его рассмотрит методист.',
+    try_again: 'Попробовать ещё раз', my_attempts: 'Мои попытки', finish_today: 'Закончить на сегодня',
+    my_levels: 'Мои уровни по навыкам', potential_title: 'Мой рост внутри уровня',
+    within_level: 'Результат на своём уровне', readiness_next: 'Готовность к следующему уровню', growth: 'Скорость роста', per_work: 'балла / работа',
+    works: 'работ', minimum_title: 'Общий минимум',
+    min_not_configured: 'Минимум не настроен', min_no_data: 'Нет данных', min_done: 'Выполнено', min_recheck: 'Нужна повторная проверка',
+    partner_title: 'Вы в роли партнёра (пациента)', partner_note: 'Сообщайте факты из карточки только в ответ на вопросы.', no_partner: 'Заданий в роли партнёра нет.',
+    consent_title: 'Согласия', consent_participation: 'Согласен(на) заниматься на платформе', consent_recording: 'Согласен(на) на запись голоса',
+    consent_research: 'Согласен(на) на использование моих данных под кодом в исследовании', consent_needed: 'Чтобы продолжить, нужно согласие на участие.',
+    students: 'Студенты', journal: 'Журнал', publications: 'Публикации', publish: 'Опубликовать', topic: 'Тема', kind: 'Тип',
+    publish_done: 'Задание выдано {n} студентам.', skipped: 'Пропущено (уровень уточняется): {n}', partner: 'Партнёр',
+    set_levels: 'Уровни', consents: 'Согласия', code: 'Код', research_arm: 'Группа исследования',
+    arm_none: '—', arm_experimental: 'Экспериментальная', arm_control: 'Контрольная',
+    queue_empty: 'Работ для проверки нет.', queue_second: 'Вторая независимая проверка', queue_resolution: 'Решение методиста', queue_dispute: 'Возражение студента',
+    transcript: 'Текст ответа (расшифровка)', transcript_missing: 'Расшифровки нет. Прослушайте аудио и введите текст.', save_transcript: 'Сохранить текст',
+    ai_suggest: 'Предложение ИИ', ai_run: 'Получить предложение ИИ', ai_off: 'ИИ не подключён — поставьте баллы сами.', ai_note: 'ИИ только предлагает. Итоговый балл ставите вы.',
+    evidence: 'Цитата', common_actions: 'Общие действия', level_criteria: 'Критерии уровня', not_observed: 'Не удалось наблюдать',
+    comment_required: 'При снижении балла укажите фрагмент ответа или комментарий', comment: 'Комментарий', justification: 'Обоснование (обязательно)',
+    feedback_for_student: 'Комментарий студенту', total: 'Итого', facts: 'Факты', partner_card: 'Карточка партнёра', confirm_review: 'Подтвердить и опубликовать',
+    review_saved_published: 'Опубликовано', review_saved_second: 'Отправлено на вторую проверку', review_saved_under: 'Передано методисту', review_saved_not_observed: 'Сохранено: нужно завершить фрагмент',
+    readiness: 'Готовность к следующему уровню (теневая оценка)', previous_reviews: 'Предыдущие оценки', student_dispute: 'Возражение студента',
+    topics_title: 'Банк тем', approve: 'Утвердить', approved: 'Утверждена', draft: 'Черновик', variants: 'Варианты',
+    instruction: 'Инструкция', supports_lines: 'Опоры (каждая с новой строки)', facts_lines: 'Факты (каждый с новой строки)',
+    new_topic: 'Новая тема', title_uz: 'Название (uz)', title_ru: 'Название (ru)', skill: 'Навык', actions_editor: 'Общие действия',
+    settings_title: 'Настраиваемые параметры', settings_note: 'Изменения действуют только для новых публикаций. Прошлые оценки не пересчитываются.',
+    min_thresholds: 'Пороги общего минимума (минимальный балл за каждое действие)',
+    users_title: 'Пользователи', new_user: 'Новый пользователь', full_name: 'ФИО', role: 'Роль', import_csv: 'Импорт CSV',
+    import_hint: 'Формат: логин;ФИО;роль;группа — по одному в строке', temp_password: 'Временный пароль', reset_password: 'Сбросить пароль',
+    minor: 'Несовершеннолетний', parent_consent: 'Согласие родителя', active: 'Активен', groups_title: 'Группы', new_group: 'Новая группа',
+    name: 'Название', course: 'Курс', teacher: 'Преподаватель', add_members: 'Добавить участников', pseudonyms: 'Таблица кодов',
+    set_points: 'Баллы за общее действие (полное / частичное / нет)', set_mult: 'Множитель уровневых критериев', set_marks: 'Границы отметок «5» / «4» / «3»',
+    set_transition: 'Проба следующего уровня: работ подряд / минимальный балл', set_trial: 'Порог пробы следующего уровня', set_attempts: 'Число зачётных попыток',
+    set_double: 'Доля двойной проверки, %', set_discrepancy: 'Допустимое расхождение проверяющих', set_survey: 'Минимум ответов для сводки опроса', set_retention: 'Срок хранения аудио (дней)',
+    research_title: 'Данные для исследования', research_note: 'Только коды и только студенты с согласием на исследование.',
+    export_scores: 'Оценки (длинный формат)', export_ai: 'ИИ и человек', export_self: 'Самоотчёты', export_practice: 'Число репетиций',
+  },
+};
+
+let lang = localStorage.getItem('tilai_lang') || 'uz';
+
+export function setLang(l) {
+  lang = dict[l] ? l : 'uz';
+  try { localStorage.setItem('tilai_lang', lang); } catch (_) { /* приватный режим */ }
+  document.documentElement.lang = lang;
+}
+export function getLang() { return lang; }
+
+export function t(key, vars) {
+  let s = dict[lang][key] ?? dict.ru[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', v);
+  return s;
+}
+
+// Двуязычное поле контента {uz, ru, en}
+export function L(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  return obj[lang] || obj.ru || obj.uz || obj.en || '';
+}

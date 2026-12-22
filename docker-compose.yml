@@ -1,0 +1,59 @@
+# Til AI — развёртывание на сервере (например, UZCLOUD).
+# Запуск:  cp .env.example .env  &&  отредактировать .env  &&  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tilai
+      POSTGRES_USER: tilai
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tilai"]
+      interval: 10s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://tilai:${DB_PASSWORD}@db:5432/tilai
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      WHISPER_URL: ${WHISPER_URL:-http://whisper:8000}
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - "127.0.0.1:3000:3000"   # снаружи — через nginx с HTTPS
+
+  # Локальная расшифровка речи: аудио не покидает сервер.
+  # Отключить: закомментировать сервис и задать WHISPER_URL= (пусто) — тогда текст вводит преподаватель.
+  whisper:
+    build: ./whisper
+    restart: unless-stopped
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small.en}
+    volumes:
+      - whisper-models:/models
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on: [db]
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    # ежедневная копия базы, хранение 30 дней
+    entrypoint: ["/bin/sh", "-c", "while true; do pg_dump -h db -U tilai tilai | gzip > /backups/tilai-$$(date +%F).sql.gz; find /backups -name '*.sql.gz' -mtime +30 -delete; sleep 86400; done"]
+
+volumes:
+  pgdata:
+  uploads:
+  whisper-models:
