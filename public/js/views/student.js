@@ -174,7 +174,7 @@ export async function task([id], state) {
       } catch (e) { toast(errMsg(e), 'err'); submitBtn.disabled = false; }
     } }, t('submit'));
     stage.replaceChildren(h('div.card.answer',
-      h('h2', mode === 'practice' ? t('practice') : t('go_check') + (attempt.attempt_no ? ` · ${attempt.attempt_no}/${a.check_attempts}` : '')),
+      h('h2', mode === 'practice' ? t('attempt_practice') : t('attempt_check') + (attempt.attempt_no ? ` · ${attempt.attempt_no}/${a.check_attempts}` : '')),
       h('p.lead', L(a.instruction)),
       hintBtns, hintBox,
       rec.el,
@@ -204,7 +204,7 @@ export async function task([id], state) {
   const history = a.attempts.filter((x) => x.status !== 'draft');
   root.append(...[info, actions, stage,
     history.length ? h('div.card', h('h3', t('my_attempts')), h('ul.history', history.map((x) => h('li',
-      h('a', { href: '#/attempt/' + x.id }, (x.mode === 'practice' ? t('practice') : t('go_check') + ' ' + (x.attempt_no || '')) + ' · ' + fmtDate(x.submitted_at)),
+      h('a', { href: '#/attempt/' + x.id }, (x.mode === 'practice' ? t('attempt_practice') : t('attempt_check') + ' ' + (x.attempt_no || '')) + ' · ' + fmtDate(x.submitted_at)),
       ' ', x.mode === 'check' ? statusBadge(x.status) : null,
       x.final_score != null ? h('b', ' ' + x.final_score) : null)))) : null].filter(Boolean));
   return root;
@@ -222,7 +222,7 @@ export async function attempt([id]) {
   const details = h('div', { hidden: true });
   const root = h('div.card',
     h('button.link', { onclick: () => history.back() }, '← ' + t('back')),
-    h('h2', d.mode === 'practice' ? t('practice') : t('go_check')),
+    h('h2', d.mode === 'practice' ? t('attempt_practice') : t('attempt_check')),
     d.mode === 'check' ? statusBadge(d.status) : null,
     d.feedback ? feedbackCard(d.feedback) : h('p.muted', t('submitted')),
     d.mode === 'check' && d.status === 'published' ? h('button', { onclick: () => { details.hidden = !details.hidden; } }, t('see_details')) : null,

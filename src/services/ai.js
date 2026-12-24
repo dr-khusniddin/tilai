@@ -119,31 +119,37 @@ function normalise(raw, { topic, variant, scale, answer }) {
   return out;
 }
 
-// Детерминированная заглушка для тестов и демо без ключа
-function mockAssess({ topic, variant, answer }) {
+// Детерминированная заглушка для тестов и работы без ключа: ищет ключевые слова действий
+const MOCK_TEXT = {
+  uz: { found: 'Javobda bor', missing: 'Javobda topilmadi', crit: 'Javob hajmi boʻyicha dastlabki baho', ready: 'Keyingi daraja boʻyicha dastlabki baho', ok: 'Savollarni aniq va tartib bilan berdingiz.', next: 'Endi aniq vaqtni soʻrang: "Was it around eight?"' },
+  ru: { found: 'Есть в ответе', missing: 'В ответе не найдено', crit: 'Предварительно — по объёму ответа', ready: 'Предварительная оценка по следующему уровню', ok: 'Вы задавали вопросы чётко и по порядку.', next: 'Теперь уточните точное время: "Was it around eight?"' },
+  en: { found: 'Found in the answer', missing: 'Not found in the answer', crit: 'Preliminary, based on answer length', ready: 'Preliminary next-level estimate', ok: 'You asked your questions clearly and in order.', next: 'Now ask for the exact time: "Was it around eight?"' },
+};
+function mockAssess({ topic, variant, answer, feedbackLang = 'uz' }) {
+  const M = MOCK_TEXT[feedbackLang] || MOCK_TEXT.uz;
   const text = answer.toLowerCase();
   const words = text.split(/\s+/).filter(Boolean).length;
   const actions = topic.actions.map((a) => {
     const kw = (a.keywords || []).filter((k) => text.includes(k.toLowerCase()));
     const points = kw.length >= 2 ? 8 : kw.length === 1 ? 4 : 0;
     const ev = kw.length ? answer.slice(Math.max(0, text.indexOf(kw[0].toLowerCase())), text.indexOf(kw[0].toLowerCase()) + kw[0].length) : '';
-    return { key: a.key, points, evidence: ev, reason: 'mock' };
+    return { key: a.key, points, evidence: ev, reason: kw.length ? `${M.found}: ${kw.join(', ')}` : M.missing };
   });
   const base = words > 40 ? 4 : words > 20 ? 3 : words > 8 ? 2 : words > 0 ? 1 : 0;
   return {
     actions,
-    criteria: variant.criteria.map((c) => ({ key: c.key, score: base, evidence: '', reason: 'mock' })),
+    criteria: variant.criteria.map((c) => ({ key: c.key, score: base, evidence: '', reason: M.crit })),
     next_level_readiness: Math.min(100, words * 2),
-    next_level_note: 'mock',
-    feedback_success: 'Siz savollarni aniq berdingiz.',
-    feedback_next_step: 'Endi aniq vaqtni soʻrang: "Was it around eight?"',
+    next_level_note: M.ready,
+    feedback_success: M.ok,
+    feedback_next_step: M.next,
   };
 }
 
 async function assess({ topic, variant, nextVariant, answer, scale, feedbackLang = 'uz' }) {
   if (!answer || !answer.trim()) throw Object.assign(new Error('empty_answer'), { status: 400 });
   if (config.aiMock) {
-    return { model: 'mock', payload: normalise(mockAssess({ topic, variant, answer }), { topic, variant, scale, answer }) };
+    return { model: 'mock', payload: normalise(mockAssess({ topic, variant, answer, feedbackLang }), { topic, variant, scale, answer }) };
   }
   if (!config.anthropicKey) throw Object.assign(new Error('ai_not_configured'), { status: 503 });
   const prompt = buildPrompt({ topic, variant, nextVariant, answer, scale, feedbackLang });
