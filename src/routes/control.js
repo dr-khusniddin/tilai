@@ -4,7 +4,8 @@ const express = require('express');
 const db = require('../db');
 const auth = require('../auth');
 const mail = require('../services/mail');
-const { wrap, canManageGroup, teacherGroupIds, STAFF } = require('../access');
+const placement = require('../services/placement');
+const { wrap, canManageGroup, canManageStudent, teacherGroupIds, STAFF } = require('../access');
 
 const r = express.Router();
 const admin = auth.requireRole('admin');
@@ -12,13 +13,6 @@ const staff = auth.requireRole('admin', 'methodist', 'teacher');
 
 function siteUrl(req) {
   return process.env.SITE_URL || `${req.protocol}://${req.get('host')}`;
-}
-
-async function canManageStudent(user, studentId) {
-  if (STAFF.includes(user.role)) return true;
-  const groups = await db.many('SELECT group_id FROM group_members WHERE user_id=$1', [studentId]);
-  for (const g of groups) if (await canManageGroup(user, g.group_id)) return true;
-  return false;
 }
 
 const MSG = {
@@ -44,12 +38,17 @@ r.post('/users/:id/approve', staff, wrap(async (req, res) => {
   if (!(await canManageStudent(req.user, u.id))) return res.status(403).json({ error: 'forbidden' });
   await db.query("UPDATE users SET status='active', approved_by=$2, approved_at=now() WHERE id=$1", [u.id, req.user.id]);
   await db.audit(req.user.id, 'user.approve', 'users', u.id);
+  let levels = null;
+  if (req.body?.apply_levels) {
+    const test = await placement.latest(u.id);
+    if (test?.status === 'done') levels = await placement.apply(u.id, req.user);
+  }
   let emailed = false;
   if (u.email && mail.enabled()) {
     const m = (MSG.approved[u.lang] || MSG.approved.ru)(u.full_name);
     try { await mail.send({ to: u.email, subject: m.s, text: m.t, siteUrl: siteUrl(req) }); emailed = true; } catch (e) { console.error('mail', e.message); }
   }
-  res.json({ ok: true, emailed });
+  res.json({ ok: true, emailed, levels });
 }));
 
 // Отклонить заявку: аккаунт без работ удаляется полностью

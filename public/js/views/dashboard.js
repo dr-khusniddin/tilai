@@ -1,3 +1,4 @@
+import { homeCard } from './placement.js';
 import { api, h, pageHead, stat, fmtDate, statusBadge, navigate } from '../core.js';
 import { t, L } from '../i18n.js';
 import { icon } from '../icons.js';
@@ -14,8 +15,10 @@ export async function home(_p, state) {
   const d = await api('/dashboard');
   const first = state.me.full_name.split(' ')[0];
   if (d.role === 'student') {
+    const pl = await homeCard();
     return h('div',
       pageHead(t('dash_hello', { name: first })),
+      pl,
       h('div.stats',
         stat('tasks', 'orange', d.stats.open_tasks, t('stat_open_tasks'), '#/tasks'),
         stat('book', 'purple', d.stats.all_tasks, t('nav_tasks'), '#/tasks'),

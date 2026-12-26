@@ -1,3 +1,4 @@
+import { placementChip, placementDetails } from './placement.js';
 import { api, h, toast, errMsg, navigate, fmtDate, statusBadge, modal, field, pageHead, dataTable, iconBtn, confirmModal, fmtNum } from '../core.js';
 import { composeEmail } from './emails.js';
 import { t, L } from '../i18n.js';
@@ -141,11 +142,23 @@ async function studentsTab(g, refresh) {
     h('h3', t('pending_list'), ' ', h('span.status-pill.status-pending', String(pending.length))),
     h('ul.list-plain', pending.map((m) => h('li',
       h('div', { style: { flex: 1 } }, h('b', m.full_name), h('div.small.muted', [m.email, fmtDate(m.created_at)].filter(Boolean).join(' · ')), m.is_minor ? h('span.chip', t('minor')) : null),
-      h('button.small.green', { onclick: () => act(`/users/${m.id}/approve`, 'approved_msg') }, icon('review'), t('approve_user')),
+      placementChip(m.placement, () => showPlacement(m, refresh)),
+      h('button.small.green', { onclick: () => approve(m) }, icon('review'), t('approve_user')),
       h('button.small', { onclick: async () => {
         const ok = await confirmModal(t('reject_user'), m.full_name, { danger: true, confirmLabel: t('reject_user') });
         if (ok) await act(`/users/${m.id}/reject`, 'rejected_msg');
       } }, t('reject_user')))))) : null;
+  const approve = (m) => {
+    if (m.placement?.status !== 'done') return act(`/users/${m.id}/approve`, 'approved_msg');
+    const box = h('input', { type: 'checkbox', checked: true });
+    modal(t('approve_user') + ' · ' + m.full_name, h('div',
+      h('p', t('pl_result_level', { level: m.placement.overall })),
+      h('label.row', box, h('span', t('pl_approve_with')))), [
+      { label: t('cancel') },
+      { label: t('approve_user'), primary: true, onclick: async () => {
+        try { await api(`/users/${m.id}/approve`, { method: 'POST', body: { apply_levels: box.checked } }); toast(t('approved_msg')); refresh(); } catch (e) { toast(errMsg(e), 'err'); return false; }
+      } }]);
+  };
   const emailBtn = h('button', { onclick: () => {
     const ids = [...selected];
     if (!ids.length) return composeEmail({ group_id: g.id, group_name: g.name });
@@ -180,6 +193,7 @@ async function studentsTab(g, refresh) {
       { title: '', render: (m) => h('input', { type: 'checkbox', onclick: (e) => e.stopPropagation(), onchange: (e) => { if (e.target.checked) selected.add(m.id); else selected.delete(m.id); } }) },
       { title: t('full_name'), render: (m) => h('div', h('b', m.full_name), h('div.small.muted', m.code || ''), m.is_minor ? h('span.chip', t('minor')) : null), text: (m) => m.full_name + ' ' + (m.code || '') },
       ...SKILLS.map((s) => ({ title: t('skill_' + s), render: (m) => m.levels[s] ? (m.levels[s].level === 'pending' ? h('span.badge', t('level_pending')) : h('span.level.' + m.levels[s].level, m.levels[s].level)) : '—' })),
+      { title: t('pl_short'), render: (m) => placementChip(m.placement, () => showPlacement(m, refresh)) },
       { title: t('consents'), render: (m) => h('span', ['participation', 'recording', 'research'].map((k) => h('span', { title: t('consent_' + k), class: 'dot ' + (m.consents?.[k] ? 'on' : '') }))) },
       { title: '', cls: 'actions', render: (m) => h('span', iconBtn('edit', 'green', t('set_levels'), () => editLevels(m)), iconBtn('growth', 'teal', t('potential_title'), () => showPotential(m)), iconBtn('inbox', 'purple', t('write_email'), () => composeEmail({ user_ids: [m.id], names: [m.full_name] }))) },
     ],
@@ -278,4 +292,19 @@ async function attendanceTab(g, refresh, monthArg) {
         h('thead', h('tr', h('th', t('full_name')), d.days.map((day) => h('th.day', day.slice(8))))),
         h('tbody', d.students.map((s) => h('tr', h('td', h('b', s.full_name)), d.days.map((day) => cell(s.id, day)))))))));
   return wrap;
+}
+
+// Подробности диагностики студента: итог по частям, текст, кнопки «поставить уровни» и «пересдача»
+async function showPlacement(m, refresh) {
+  const d = await api(`/users/${m.id}/placement`);
+  const actions = [{ label: t('close') }];
+  if (d?.status === 'done') {
+    actions.unshift({ label: t('pl_retake'), onclick: async () => {
+      try { await api(`/users/${m.id}/placement/retake`, { method: 'POST' }); toast(t('pl_retake_done')); refresh(); } catch (e) { toast(errMsg(e), 'err'); return false; }
+    } });
+    if (m.status === 'active') actions.unshift({ label: t('pl_apply'), primary: true, onclick: async () => {
+      try { await api(`/users/${m.id}/placement/apply`, { method: 'POST' }); toast(t('pl_apply_done')); refresh(); } catch (e) { toast(errMsg(e), 'err'); return false; }
+    } });
+  }
+  modal(m.full_name + ' · ' + t('pl_short'), placementDetails(d), actions);
 }

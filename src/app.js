@@ -34,6 +34,7 @@ function createApp() {
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api', require('./routes/classroom').router);
   app.use('/api', require('./routes/control'));
+  app.use('/api', require('./routes/placement'));
   app.use('/api', require('./routes/admin'));
   app.use('/api', require('./routes/content'));
   app.use('/api', require('./routes/teaching'));

@@ -5,6 +5,7 @@ import { applyTheme, toggleTheme, getTheme } from './theme.js';
 import * as pub from './views/public.js';
 import * as dash from './views/dashboard.js';
 import * as student from './views/student.js';
+import * as placement from './views/placement.js';
 import * as teacher from './views/teacher.js';
 import * as review from './views/review.js';
 import * as methodist from './views/methodist.js';
@@ -17,7 +18,7 @@ const state = { me: null, setupNeeded: false };
 const main = () => document.getElementById('main');
 
 const NAV = {
-  student: [['#/home', 'nav_dashboard', 'home'], ['#/tasks', 'nav_tasks', 'tasks'], ['#/progress', 'nav_progress', 'progress'], ['#/partner', 'nav_partner', 'partner'], ['#/profile', 'nav_profile', 'users']],
+  student: [['#/home', 'nav_dashboard', 'home'], ['#/tasks', 'nav_tasks', 'tasks'], ['#/progress', 'nav_progress', 'progress'], ['#/placement', 'nav_placement', 'flag'], ['#/partner', 'nav_partner', 'partner'], ['#/profile', 'nav_profile', 'users']],
   teacher: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/emails', 'nav_emails', 'inbox'], ['#/profile', 'nav_profile', 'users']],
   methodist: [['#/home', 'nav_dashboard', 'home'], ['#/groups', 'nav_groups', 'groups'], ['#/review', 'nav_review', 'review'], ['#/topics', 'nav_topics', 'topics'], ['#/emails', 'nav_emails', 'inbox'], ['#/settings', 'nav_settings', 'settings'], ['#/profile', 'nav_profile', 'users']],
   admin: [['#/home', 'nav_dashboard', 'home'], ['#/users', 'nav_users', 'users'], ['#/groups', 'nav_groups', 'groups'], ['#/topics', 'nav_topics', 'topics'],
@@ -28,6 +29,7 @@ const NAV = {
 const ROUTES = [
   [/^#\/home$/, () => dash.home],
   [/^#\/tasks$/, () => student.tasks],
+  [/^#\/placement$/, () => placement.page],
   [/^#\/task\/(\d+)$/, () => student.task],
   [/^#\/attempt\/(\d+)$/, () => student.attempt],
   [/^#\/progress$/, () => student.progress],
@@ -132,13 +134,40 @@ function renderShell() {
 }
 
 function pendingView() {
-  return h('div.pending-wrap', h('div.auth-card', { style: { textAlign: 'center' } },
-    h('img', { src: '/icons/logo.svg', alt: '', width: 64, height: 64 }),
-    h('h1', t('pending_title')),
-    h('p.muted', t('pending_text')),
-    state.me.groups?.length ? h('p', h('span.chip', state.me.groups.map((g) => g.name).join(', '))) : null,
-    h('div.row', { style: { justifyContent: 'center', marginTop: '1rem' } },
-      h('button', { onclick: () => boot() }, '↻'), langSelect(), themeButton(), h('button', { onclick: logout }, icon('logout'), t('logout')))));
+  const card = h('div.auth-card', { style: { textAlign: 'center' } });
+  const slot = h('div');
+  const showMain = () => {
+    card.classList.remove('pending-wide');
+    card.replaceChildren(
+      h('img', { src: '/icons/logo.svg', alt: '', width: 64, height: 64 }),
+      h('h1', t('pending_title')),
+      h('p.muted', t('pending_text')),
+      state.me.groups?.length ? h('p', h('span.chip', state.me.groups.map((g) => g.name).join(', '))) : null,
+      slot,
+      h('div.row', { style: { justifyContent: 'center', marginTop: '1rem' } },
+        h('button', { onclick: () => boot() }, '↻'), langSelect(), themeButton(), h('button', { onclick: logout }, icon('logout'), t('logout'))));
+    if (state.me.role !== 'student') return;
+    api('/placement').then((v) => {
+      if (v.state === 'done' && v.result) {
+        slot.replaceChildren(h('div.card.soft', { style: { textAlign: 'left' } },
+          h('b', t('pl_result_level', { level: v.result.overall })), h('p.muted.small', t('pl_result_note'))));
+      } else {
+        const busy = v.state === 'in_progress' || v.state === 'writing';
+        slot.replaceChildren(h('div.card.soft', { style: { textAlign: 'left' } },
+          h('h3', t('pl_title')), h('p', busy ? t('pl_continue_text') : t('pl_pending_text')),
+          h('button.primary', { onclick: openTest }, busy ? t('pl_continue') : t('pl_start'))));
+      }
+    }).catch(() => {});
+  };
+  const openTest = () => {
+    card.classList.add('pending-wide');
+    card.style.textAlign = 'left';
+    card.replaceChildren(
+      h('div.row', h('button', { onclick: () => { card.style.textAlign = 'center'; showMain(); } }, '← ' + t('pl_back_pending'))),
+      placement.placementFlow({ onExit: () => { card.style.textAlign = 'center'; showMain(); }, exitLabel: t('pl_back_pending') }));
+  };
+  showMain();
+  return h('div.pending-wrap', card);
 }
 
 function render() {

@@ -92,6 +92,23 @@ r.get('/research/practice.csv', researcher, wrap(async (req, res) => {
 }));
 
 // Сводка для методиста по итогам пилота
+// Входная диагностика: одна строка = одна попытка диагностики
+r.get('/research/placement.csv', researcher, wrap(async (req, res) => {
+  const rows = await db.many(
+    `SELECT ps.code AS student, pt.id AS test_id, pt.started_at::date AS date, pt.status,
+            extract(epoch FROM (pt.finished_at - pt.started_at))::int AS seconds,
+            pt.result->>'overall' AS overall, (pt.result->>'correct')::int AS correct, (pt.result->>'total')::int AS total,
+            pt.result->'sections'->>'listening' AS listening, pt.result->'sections'->>'reading' AS reading,
+            pt.result->'sections'->>'grammar' AS grammar, pt.result->'sections'->>'vocabulary' AS vocabulary,
+            pt.writing_level, coalesce(array_length(regexp_split_to_array(trim(pt.writing_text), '\\s+'), 1), 0) AS writing_words,
+            pt.tts_missing, pt.applied_at IS NOT NULL AS applied, pt.blocks
+       FROM placement_tests pt JOIN pseudonyms ps ON ps.user_id=pt.user_id
+      WHERE EXISTS (SELECT 1 FROM consents c WHERE c.user_id=pt.user_id AND c.kind='research' AND c.granted)
+      ORDER BY pt.started_at`);
+  send(res, 'tilai_placement.csv', rows,
+    ['student', 'test_id', 'date', 'status', 'seconds', 'overall', 'correct', 'total', 'listening', 'reading', 'grammar', 'vocabulary', 'writing_level', 'writing_words', 'tts_missing', 'applied', 'blocks']);
+}));
+
 r.get('/research/summary', researcher, wrap(async (req, res) => {
   const q = async (sql) => (await db.one(sql)) || {};
   res.json({
@@ -100,6 +117,7 @@ r.get('/research/summary', researcher, wrap(async (req, res) => {
     disputes: await q(`SELECT count(*)::int AS n, count(*) FILTER (WHERE status='open')::int AS open FROM disputes`),
     ai_agreement: await q(`SELECT round(100.0 * avg(CASE WHEN ai_agreed THEN 1 ELSE 0 END), 1) AS pct FROM reviews WHERE kind='first' AND ai_agreed IS NOT NULL`),
     self_reports: await q(`SELECT count(*)::int AS n FROM self_reports`),
+    placement: await q(`SELECT count(*) FILTER (WHERE status='done')::int AS n FROM placement_tests`),
   });
 }));
 

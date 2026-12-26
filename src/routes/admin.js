@@ -5,6 +5,7 @@ const db = require('../db');
 const auth = require('../auth');
 const settings = require('../services/settings');
 const journal = require('../services/journal');
+const placement = require('../services/placement');
 const { code } = require('../db/seed');
 const { wrap, canManageGroup, teacherGroupIds, STAFF } = require('../access');
 
@@ -187,7 +188,8 @@ r.get('/groups/:id/members', auth.requireRole('admin', 'methodist', 'teacher'), 
        FROM group_members gm JOIN users u ON u.id=gm.user_id LEFT JOIN pseudonyms ps ON ps.user_id=u.id
       WHERE gm.group_id=$1 AND u.status<>'archived' ORDER BY (u.status='pending') DESC, u.full_name`, [req.params.id]);
   const levels = await journal.currentLevels(members.map((m) => m.id));
-  res.json(members.map((m) => ({ ...m, levels: levels[m.id] || {} })));
+  const tests = await placement.summaries(members.map((m) => m.id));
+  res.json(members.map((m) => ({ ...m, levels: levels[m.id] || {}, placement: tests[m.id] || null })));
 }));
 
 r.post('/groups/:id/members', auth.requireRole('admin', 'methodist'), wrap(async (req, res) => {

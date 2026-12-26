@@ -3,29 +3,51 @@
 const crypto = require('crypto');
 const db = require('./index');
 const { hash } = require('../auth');
-const content = require('./content-medical');
+const medical = require('./content-medical');
+const general = require('./content-general');
+
+// Стартовый банк: медицинский английский и общий английский. Уже загруженное не трогается,
+// поэтому правки методиста не перезаписываются, а новые темы добавляются при следующем запуске.
+const BANK = [
+  { course: medical.course, topics: [{ topic: medical.topic, variants: medical.variants }] },
+  { course: general.course, topics: general.topics },
+];
+
+async function ensureCourse(c) {
+  let course = await db.one('SELECT * FROM courses WHERE slug=$1', [c.slug]);
+  if (!course) {
+    course = await db.one('INSERT INTO courses(slug,title,domain) VALUES ($1,$2,$3) RETURNING *', [c.slug, c.title, c.domain]);
+  }
+  return course;
+}
+
+async function ensureTopic(course, tp, variants) {
+  let topic = await db.one("SELECT * FROM topics WHERE course_id=$1 AND title->>'en'=$2", [course.id, tp.title.en]);
+  if (topic) return topic;
+  topic = await db.one(
+    `INSERT INTO topics(course_id,title,skill,task_type,actions,status) VALUES ($1,$2,$3,$4,$5,'approved') RETURNING *`,
+    [course.id, tp.title, tp.skill, tp.task_type, JSON.stringify(tp.actions)]
+  );
+  for (const v of variants) {
+    await db.query(
+      `INSERT INTO variants(topic_id,level,set_no,instruction,partner_card,facts,supports,example,criteria)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [topic.id, v.level, v.set_no, v.instruction, v.partner_card, JSON.stringify(v.facts), JSON.stringify(v.supports), v.example, JSON.stringify(v.criteria)]
+    );
+  }
+  return topic;
+}
 
 async function ensureContent() {
-  let course = await db.one('SELECT * FROM courses WHERE slug=$1', [content.course.slug]);
-  if (!course) {
-    course = await db.one('INSERT INTO courses(slug,title,domain) VALUES ($1,$2,$3) RETURNING *',
-      [content.course.slug, content.course.title, content.course.domain]);
-  }
-  let topic = await db.one("SELECT * FROM topics WHERE course_id=$1 AND title->>'en'=$2", [course.id, content.topic.title.en]);
-  if (!topic) {
-    topic = await db.one(
-      `INSERT INTO topics(course_id,title,skill,task_type,actions,status) VALUES ($1,$2,$3,$4,$5,'approved') RETURNING *`,
-      [course.id, content.topic.title, content.topic.skill, content.topic.task_type, JSON.stringify(content.topic.actions)]
-    );
-    for (const v of content.variants) {
-      await db.query(
-        `INSERT INTO variants(topic_id,level,set_no,instruction,partner_card,facts,supports,example,criteria)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-        [topic.id, v.level, v.set_no, v.instruction, v.partner_card, JSON.stringify(v.facts), JSON.stringify(v.supports), v.example, JSON.stringify(v.criteria)]
-      );
+  let first = null;
+  for (const b of BANK) {
+    const course = await ensureCourse(b.course);
+    for (const t of b.topics) {
+      const topic = await ensureTopic(course, t.topic, t.variants);
+      if (!first) first = { course, topic };
     }
   }
-  return { course, topic };
+  return first;
 }
 
 function code() {

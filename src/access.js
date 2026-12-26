@@ -27,8 +27,15 @@ async function canReview(user, attemptId) {
   return !!r && (r.teacher_id === user.id || r.queued);
 }
 
+async function canManageStudent(user, studentId) {
+  if (STAFF.includes(user.role)) return true;
+  const groups = await db.many('SELECT group_id FROM group_members WHERE user_id=$1', [studentId]);
+  for (const g of groups) if (await canManageGroup(user, g.group_id)) return true;
+  return false;
+}
+
 function wrap(fn) {
   return (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 }
 
-module.exports = { STAFF, canManageGroup, teacherGroupIds, canReview, wrap };
+module.exports = { STAFF, canManageGroup, canManageStudent, teacherGroupIds, canReview, wrap };

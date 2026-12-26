@@ -49,7 +49,7 @@ function requireRole(...roles) {
 // Защита от CSRF: изменяющие запросы обязаны идти с заголовком, который форма другого сайта не отправит
 // Пока студента не одобрили, ему доступны только вход, профиль и экран ожидания
 function pendingGuard(req, res, next) {
-  if (req.user?.status === 'pending' && !req.path.startsWith('/auth/') && !req.path.startsWith('/public/')) {
+  if (req.user?.status === 'pending' && !req.path.startsWith('/auth/') && !req.path.startsWith('/public/') && req.path !== '/placement' && !req.path.startsWith('/placement/')) {
     return res.status(403).json({ error: 'pending_approval' });
   }
   next();
